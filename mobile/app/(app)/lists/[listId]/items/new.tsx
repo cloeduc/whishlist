@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { ItemForm, emptyDraft } from "@/features/items/ItemForm";
 import { useItemSave } from "@/features/items/useItemSave";
 import { useList } from "@/features/lists/ListContext";
+import { useSplitSelection } from "@/features/lists/SplitSelection";
 import { BackLink } from "@/ui/BackLink";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/ui/Card";
 import { LiveGiftMark } from "@/ui/LiveGiftMark";
@@ -19,6 +20,7 @@ export default function NewItem() {
   const { list, listId } = useList();
   const shared = useLocalSearchParams<{ url?: string; name?: string; fill?: string; from?: string }>();
   const save = useItemSave(listId, { toList: shared.from === "share" });
+  const { setDirty } = useSplitSelection();
   if (!list) return <LiveGiftMark />;
   return (
     <Screen width="form" testID="item-form.screen">
@@ -37,6 +39,7 @@ export default function NewItem() {
             busy={save.busy}
             submitLabel={t("form.add")}
             onSubmit={(draft) => void save.submit(draft)}
+            onDirtyChange={setDirty}
           />
         </CardContent>
       </Card>

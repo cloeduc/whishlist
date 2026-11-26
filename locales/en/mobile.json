@@ -128,5 +128,14 @@
   "groupGift": {
     "share": "Share the gift's link",
     "shareMessage": "Chip in with me for the group gift “{{name}}”: {{url}}"
+  },
+  "split": {
+    "emptyTitle": "Pick an idea",
+    "emptyBody": "It opens here, next to the list.",
+    "emptyGuestBody": "Tap an idea to see it here.",
+    "discardTitle": "Discard your changes?",
+    "discardBody": "What you typed for this idea won't be saved.",
+    "discardConfirm": "Discard",
+    "discardKeep": "Keep editing"
   }
 }

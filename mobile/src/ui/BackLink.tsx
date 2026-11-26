@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { router, type Href } from "expo-router";
 import { ChevronLeftIcon } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 
@@ -10,7 +10,7 @@ import { Button } from "./Button";
  * Back to the previous screen. The site does not need it (the browser handles it):
  * it is a site link, with a chevron, and not the system header.
  */
-export function BackLink({ fallback = "/" }: { fallback?: "/" | `/lists/${string}` }) {
+export function BackLink({ fallback = "/" }: { fallback?: "/" | `/lists/${string}` | `/guest/${string}` }) {
   const { t } = useTranslation("mobile");
   return (
     <Button
@@ -18,7 +18,7 @@ export function BackLink({ fallback = "/" }: { fallback?: "/" | `/lists/${string
       variant="link"
       icon={<ChevronLeftIcon size={18} color={tokens.colors.black} />}
       testID="back-link.back"
-      onPress={() => (router.canGoBack() ? router.back() : router.replace(fallback))}
+      onPress={() => (router.canGoBack() ? router.back() : router.replace(fallback as Href))}
     />
   );
 }

@@ -128,5 +128,14 @@
   "groupGift": {
     "share": "Partager le lien du cadeau",
     "shareMessage": "Participez avec moi au cadeau commun « {{name}} » : {{url}}"
+  },
+  "split": {
+    "emptyTitle": "Choisissez une idée",
+    "emptyBody": "Elle s'ouvrira ici, à côté de la liste.",
+    "emptyGuestBody": "Touchez une idée pour la voir ici.",
+    "discardTitle": "Abandonner les modifications ?",
+    "discardBody": "Ce que vous avez saisi pour cette idée ne sera pas enregistré.",
+    "discardConfirm": "Abandonner",
+    "discardKeep": "Continuer la saisie"
   }
 }

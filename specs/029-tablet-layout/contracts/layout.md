@@ -34,7 +34,7 @@ Toutes les adresses existantes restent valides ; `guest/[readToken]/gift/[token]
 1. Une rotation ou un redimensionnement ne change ni la route, ni l'historique, ni le contenu d'un champ, ni la file hors ligne (FR-004, FR-005).
 2. Le `Stack` d'une liste et celui de la liste invitée restent au même emplacement de l'arbre, panneau présent ou non.
 3. Un `Modal` accepte les quatre orientations.
-4. En `split`, toucher une idée à gauche remplace l'écran de droite (pas de pile) ; avec une saisie non enregistrée, `split.discard-confirm` le demande d'abord.
+4. En `split`, ouvrir une idée à gauche (bouton « Modifier » de la carte, comme sur téléphone ; « Réserver ce cadeau » ou « Participer » côté invité) remplace l'écran de droite s'il en montre déjà un (pas de pile qui s'allonge) ; avec une saisie non enregistrée, `split.discard-confirm` le demande d'abord.
 
 ## `testID` nouveaux
 
@@ -44,7 +44,8 @@ Toutes les adresses existantes restent valides ; `guest/[readToken]/gift/[token]
 | `split.detail` | zone de droite en `split` |
 | `split.discard-confirm` | `ConfirmDialog` « Abandonner les modifications ? » |
 | `list.detail-empty` / `guest.detail-empty` | état vide de droite |
-| `item.card.<itemId>.active` | carte mise en évidence à gauche (en plus de son `testID` actuel) |
+| `list.detail-empty-add` | « Ajouter une idée » de l'état vide de sa liste |
+| `list.item-<itemId>-active` / `guest.item-<index>-active` | repère de la carte ouverte à droite (bordure double), à côté du `testID` actuel de la carte |
 
 ## Textes nouveaux (`locales/{fr,en}/mobile.json`, namespace `mobile`)
 

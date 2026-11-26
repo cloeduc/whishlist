@@ -1,0 +1,110 @@
+# 029 US3: on a tablet in landscape, an idea opens next to the list; another idea with unsaved input asks
+# first; turning to portrait keeps the open idea and its input; the guest view opens « Réserver ce cadeau »
+# next to its list. Runs on a tablet only (tag `tablet`). See specs/029-tablet-layout/spec.md.
+appId: app.ohyoushouldnt.mobile
+name: "029 US3 — List and detail side by side in landscape"
+tags:
+  - 029-us3
+  - tablet
+---
+- setOrientation: PORTRAIT
+- runFlow: ../subflows/launch-clean.yaml
+- runScript: ../scripts/strings.generated.js
+- runScript: ../scripts/unique.js
+- runFlow:
+    file: ../subflows/login.yaml
+    env:
+      EMAIL: alex@example.test
+- runFlow:
+    file: ../subflows/create-list.yaml
+    env:
+      TITLE: Côte à côte ${output.unique}
+
+# Two ideas, added in portrait.
+- runFlow:
+    file: ../subflows/add-item.yaml
+    env:
+      NAME: Vélo ${output.unique}
+- runFlow:
+    file: ../subflows/add-item.yaml
+    env:
+      NAME: Casque ${output.unique}
+
+# Landscape: the list on the left, « Choisissez une idée » on the right.
+- setOrientation: LANDSCAPE_LEFT
+- extendedWaitUntil:
+    visible:
+      id: list.detail-empty
+    timeout: 10000
+- assertVisible:
+    id: split.pane
+- runFlow:
+    file: ../subflows/open-category.yaml
+    env:
+      CATEGORY: Livres
+      ITEM: Vélo ${output.unique}
+
+# Open the first idea next to the list, change its name without saving.
+- tapOn:
+    id: item-card.edit
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: item-form.screen
+    timeout: 10000
+- assertVisible:
+    id: split.pane
+- tapOn:
+    id: item-form.name
+- inputText: " rouge"
+- hideKeyboard:
+    optional: true
+
+# Another idea from the list: the app asks before losing the input; keep editing.
+- tapOn:
+    id: item-card.edit
+    index: 1
+- assertVisible:
+    id: split.discard-confirm
+- tapOn:
+    id: split.discard-confirm-keep
+- assertVisible: .*rouge.*
+
+# Portrait: the idea full screen, with its input; no pane.
+- setOrientation: PORTRAIT
+- assertVisible:
+    id: item-form.screen
+- assertNotVisible:
+    id: split.pane
+- assertVisible: .*rouge.*
+- tapOn:
+    id: back-link.back
+- extendedWaitUntil:
+    visible:
+      id: list.screen
+    timeout: 10000
+
+# The guest view in landscape: « Réserver ce cadeau » opens next to the list.
+- setOrientation: LANDSCAPE_LEFT
+- scrollUntilVisible:
+    element:
+      id: list.view-as-guest
+- tapOn:
+    id: list.view-as-guest
+- extendedWaitUntil:
+    visible:
+      id: guest.detail-empty
+    timeout: 10000
+- tapOn:
+    id: guest.offer-0
+- extendedWaitUntil:
+    visible:
+      id: guest-reserve.from-name
+    timeout: 10000
+- assertVisible:
+    id: split.pane
+- assertVisible:
+    id: guest.item-0-active
+
+- setOrientation: PORTRAIT
+- runFlow: ../subflows/back-and-logout.yaml

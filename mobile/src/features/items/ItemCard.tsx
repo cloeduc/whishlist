@@ -4,6 +4,7 @@ import { View } from "react-native";
 import { useTranslation } from "react-i18next";
 
 import { patchItem } from "@/data/items";
+import { useSplitSelection } from "@/features/lists/SplitSelection";
 import type { ViewItem, ViewList } from "@/offline/optimistic";
 import { useTheme } from "@/theme/ListTheme";
 import { tokens } from "@/theme/tokens";
@@ -26,12 +27,25 @@ export function ItemCard({ list, item }: { list: ViewList; item: ViewItem }) {
   const { t } = useTranslation("list");
   const palette = useTheme();
   const person = list.people.find((entry) => entry.id === item.personId)?.label ?? "";
-  const edit = () => router.push(`/lists/${list.id}/items/${item.id}`);
+  const selection = useSplitSelection();
+  const active = selection.split && selection.activeId === item.id;
+  const edit = () => {
+    const href = `/lists/${list.id}/items/${item.id}` as const;
+    // Side by side (029): the idea opens on the right; another idea already there is replaced, not stacked.
+    if (selection.split) selection.select(item.id, () => (selection.activeId ? router.replace(href) : router.push(href)));
+    else router.push(href);
+  };
   const categories = [...list.categories].sort((a, b) => a.sortOrder - b.sortOrder);
 
   return (
     <View style={{ gap: tokens.space[2] }}>
-      <Shadow testID={`list.item-${item.id}`} style={{ backgroundColor: palette.background, padding: tokens.space[3], gap: tokens.space[2] }}>
+      <Shadow
+        testID={`list.item-${item.id}`}
+        // The idea open on the right is framed thicker in the pane (029).
+        style={{ backgroundColor: palette.background, padding: tokens.space[3], gap: tokens.space[2], ...(active ? { borderWidth: tokens.borderWidth * 2 } : null) }}
+      >
+        {/* Marker for the e2e flows: the idea open on the right. */}
+        {active ? <View testID={`list.item-${item.id}-active`} /> : null}
         <Text>{item.name}</Text>
         {item.description ? (
           <Text size="sm" color={tokens.colors.mutedForeground} numberOfLines={3} testID="item-card.description">

@@ -372,7 +372,7 @@ test("group gift (028): asked for, its summary shown, « Participer » opens its
   expect(query).toBe("?groupGifts=true");
   expect(screen.queryByTestId("guest.offer-0")).toBeNull();
   await fireEvent.press(screen.getByTestId("guest.group-gift-open-0"));
-  expect(router.push).toHaveBeenCalledWith("/gift/gift-tok");
+  expect(router.push).toHaveBeenCalledWith("/guest/rt/gift/gift-tok");
 });
 
 test("group gift joined through its link: the list sends that claim once it knows the list's claim key", async () => {

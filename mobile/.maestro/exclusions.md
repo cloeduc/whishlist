@@ -56,7 +56,6 @@ Les vérifications « visible sur le site » des stories restent manuelles aussi
 | 026-us1 | Story entière : page d'aide de l'adresse de gestion sur le site | Site seulement, sans test e2e (guide des agents) ; vérifiée à la main | [026 quickstart, US1](../../specs/026-access-denied-help/quickstart.md#us1--site--page-daide) |
 | 026-us3 | Story entière : « Voir la liste » pour une personne qui suit déjà la liste | Même écran que `026-us2` ; couverte par `links-list.test.tsx` côté app, à la main côté site | [026 quickstart, US3](../../specs/026-access-denied-help/quickstart.md#us3--abonné) |
 | 026-us4 | Story entière : bouton « Partager » et note de l'onglet Partage | Site seulement, sans test e2e ; vérifiée à la main | [026 quickstart, US4](../../specs/026-access-denied-help/quickstart.md#us4--propriétaire) |
-| 029-us3 | Story entière : liste et détail côte à côte (provisoire) | Parcours `029-us3` ajouté avec la story ; d'ici là vérifiée à la main | [029 quickstart, US3](../../specs/029-tablet-layout/quickstart.md#us3--côte-à-côte-en-paysage) |
 | 029-us4 | Story entière : captures des stores sur tablette | Ce n'est pas un parcours de l'app : les captures se produisent avec `scripts/store-screenshots.mjs` | [029 quickstart, US4](../../specs/029-tablet-layout/quickstart.md#us4--captures-et-parcours) |
 
 ## Partage vers l'app (PR #15, sans spec)
