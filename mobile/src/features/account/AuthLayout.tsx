@@ -27,7 +27,7 @@ export function AuthLayout({
   testID?: string;
 }) {
   return (
-    <Screen testID={testID}>
+    <Screen width="form" testID={testID}>
       <BrandHeader />
       <Card>
         <CardHeader>

@@ -21,6 +21,7 @@ const specs = {
   "023": "specs/023-add-category-from-idea/spec.md",
   "024": "specs/024-followed-list-names/spec.md",
   "026": "specs/026-access-denied-help/spec.md",
+  "029": "specs/029-tablet-layout/spec.md",
 };
 
 function storiesOf(feature: string, file: string): string[] {

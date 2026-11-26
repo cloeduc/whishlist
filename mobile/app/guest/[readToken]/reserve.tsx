@@ -36,7 +36,7 @@ export default function GuestReserve() {
 
   if (state.status !== "ready") {
     return (
-      <Screen testID="guest-reserve.screen">
+      <Screen width="form" testID="guest-reserve.screen">
         <BackLink />
         {state.status === "loading" ? <Text>{t("mobile:loading")}</Text> : null}
         {state.status === "failed" ? (
@@ -119,7 +119,7 @@ function ReserveForm({
 
   const unavailable = Boolean(itemId) && !picked;
   return (
-    <Screen testID="guest-reserve.screen">
+    <Screen width="form" testID="guest-reserve.screen">
       <BackLink />
       <Text size="title" accessibilityRole="header">
         {t("reserve.title")}

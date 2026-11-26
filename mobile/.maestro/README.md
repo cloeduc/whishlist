@@ -57,6 +57,22 @@ DEMO_PASSWORD=… npm --prefix mobile run e2e -- --platform android --lang en
 - Elle se termine avec le code 0 si aucun parcours n'a échoué, et 1 sinon.
 - Un parcours « not run » (hors ligne sur iOS) ne compte pas comme un échec.
 
+### Sur tablette (029)
+
+Les parcours de la mise en page tablette portent le tag `tablet` (`flows/029-us*.yaml`). La commande reconnaît l'appareil démarré :
+
+- simulateur iOS dont le nom ou le modèle contient « iPad » (par exemple « iPad Pro 11-inch (M4) »), ou appareil Android dont le petit côté fait au moins 600 dp (`adb shell wm size` et `wm density`) : elle ne joue **que** les parcours `tablet` ;
+- téléphone : elle joue tous les autres parcours et saute les parcours `tablet`. La suite téléphone ne change donc pas.
+
+La commande prend l'unique simulateur démarré : pour la suite tablette, éteignez le simulateur iPhone et démarrez l'iPad (`xcrun simctl shutdown <udid iPhone>`, puis `xcrun simctl boot <udid iPad>`), installez-y l'app, puis lancez la même commande. Pour un parcours tablette lancé à la main avec Maestro alors que plusieurs simulateurs tournent, passez `--device <udid iPad>` à `maestro test`.
+
+```bash
+DEMO_PASSWORD=… npm --prefix mobile run e2e                                                   # sur l'iPad : les parcours tablet
+DEMO_PASSWORD=… npm --prefix mobile run e2e -- .maestro/flows/029-us1-tablet-fullscreen.yaml  # un parcours tablette
+```
+
+Un parcours tablette tourne l'appareil avec `setOrientation` (`PORTRAIT`, `LANDSCAPE_LEFT`) : il commence par `setOrientation: PORTRAIT` et y revient à la fin, pour ne pas laisser le simulateur en paysage au parcours suivant.
+
 | Variable | Requis | Rôle |
 |----------|--------|------|
 | `DEMO_PASSWORD` | oui | Mot de passe des comptes de démo et des comptes `e2e-*` créés par les parcours |
@@ -85,7 +101,7 @@ Un fichier par user story, dans `flows/<feature>-us<N>-<slug>.yaml` :
 appId: app.ohyoushouldnt.mobile
 name: "008 US1 — Titre de la story"
 tags:
-  - 008-us1            # exactement un tag de story ; ajouter android-only si le parcours ne peut pas tourner sur iOS, ios-only s'il ne peut pas tourner sur Android
+  - 008-us1            # exactement un tag de story ; ajouter android-only si le parcours ne peut pas tourner sur iOS, ios-only s'il ne peut pas tourner sur Android, tablet pour un parcours de la mise en page tablette
 ---
 - runFlow: ../subflows/launch-clean.yaml            # toujours en premier : app vide, trousseau iOS vidé
 - runScript: ../scripts/strings.generated.js        # textes attendus : output.t.<namespace>.<clé>

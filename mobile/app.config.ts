@@ -65,7 +65,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   slug: "ohyoushouldnt",
   scheme: "ohyoushouldnt",
   version: "1.2.1",
-  orientation: "portrait",
+  // Phones stay portrait (Info.plist below on iOS, locked at launch on Android: src/layout/orientation.ts);
+  // tablets turn freely (029).
+  orientation: "default",
   userInterfaceStyle: "light",
   icon: "./assets/images/icon.png",
   backgroundColor: "#e8f0ff",
@@ -75,7 +77,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   ios: {
     bundleIdentifier: PACKAGE,
-    supportsTablet: false,
+    supportsTablet: true,
     // Encryption: HTTPS only (exempt), so that TestFlight asks nothing on each build.
     infoPlist: {
       CFBundleAllowMixedLocalizations: true,
@@ -83,6 +85,14 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       // expo-in-app-updates (021): the app is published in France, look it up on the French App Store.
       // AppStoreID (numeric App Store id) can be added here to skip the lookup by bundle id.
       AppStoreCountry: "fr",
+      // iPhone in portrait only; iPad in every orientation, which iPad multitasking also requires (029).
+      UISupportedInterfaceOrientations: ["UIInterfaceOrientationPortrait"],
+      "UISupportedInterfaceOrientations~ipad": [
+        "UIInterfaceOrientationPortrait",
+        "UIInterfaceOrientationPortraitUpsideDown",
+        "UIInterfaceOrientationLandscapeLeft",
+        "UIInterfaceOrientationLandscapeRight",
+      ],
     },
     ...(APP_LINK_DOMAIN ? { associatedDomains: [`applinks:${APP_LINK_DOMAIN}`] } : {}),
   },

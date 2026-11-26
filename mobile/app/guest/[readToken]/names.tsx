@@ -50,7 +50,7 @@ export default function FollowedListNames() {
   }
 
   return (
-    <Screen testID="guest-names.screen">
+    <Screen width="form" testID="guest-names.screen">
       <BrandHeader />
       <BackLink />
       <Card>

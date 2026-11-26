@@ -3,6 +3,7 @@ import { ChevronDownIcon } from "lucide-react-native";
 import { Modal, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { ALL_ORIENTATIONS } from "@/layout/orientation";
 import { useTheme } from "@/theme/ListTheme";
 import { tokens } from "@/theme/tokens";
 
@@ -73,7 +74,7 @@ export function Select({
         </Text>
         <ChevronDownIcon size={16} color={tokens.colors.mutedForeground} />
       </PressableShadow>
-      <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
+      <Modal visible={open} transparent animationType="slide" supportedOrientations={ALL_ORIENTATIONS} onRequestClose={() => setOpen(false)}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={label}

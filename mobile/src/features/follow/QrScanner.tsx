@@ -1,6 +1,7 @@
 import { CameraView } from "expo-camera";
 import { useRef } from "react";
 
+import { useLayout } from "@/layout/useLayout";
 import { tokens } from "@/theme/tokens";
 import { Shadow } from "@/ui/Shadow";
 
@@ -13,8 +14,10 @@ const SAME_CODE_DELAY_MS = 2000;
  */
 export function QrScanner({ onScanned, testID }: { onScanned: (data: string) => void; testID?: string }) {
   const last = useRef<{ data: string; at: number } | null>(null);
+  // On a tablet the square keeps a form width: a full-width square would not fit in landscape (029).
+  const maxWidth = useLayout().readingWidth("form");
   return (
-    <Shadow style={{ overflow: "hidden" }}>
+    <Shadow style={{ overflow: "hidden", width: "100%", maxWidth, alignSelf: "center" }}>
       <CameraView
         testID={testID}
         facing="back"

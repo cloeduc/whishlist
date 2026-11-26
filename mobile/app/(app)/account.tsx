@@ -66,7 +66,7 @@ export default function Account() {
   }
 
   return (
-    <Screen testID="account.screen">
+    <Screen width="account" testID="account.screen">
       <BackLink />
       <PageTitle title={t("auth:account.title")} />
       <VerificationBanner />

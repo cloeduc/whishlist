@@ -1,6 +1,7 @@
 // Marks hardware features as optional in the Android manifest, so Google Play does not hide the app
-// from tablets, desktops or devices without Wi-Fi. `screen.portrait` comes from the portrait orientation,
-// `wifi` from the network permissions of the libraries; neither is required to use the app.
+// from tablets, desktops or devices without Wi-Fi. `screen.portrait` would come from a portrait orientation
+// (phones are now locked to portrait at launch instead, 029), `wifi` from the network permissions of the
+// libraries; neither is required to use the app.
 const { withAndroidManifest } = require("expo/config-plugins");
 
 const OPTIONAL_FEATURES = ["android.hardware.screen.portrait", "android.hardware.wifi"];

@@ -21,7 +21,7 @@ export default function NewItem() {
   const save = useItemSave(listId, { toList: shared.from === "share" });
   if (!list) return <LiveGiftMark />;
   return (
-    <Screen testID="item-form.screen">
+    <Screen width="form" testID="item-form.screen">
       <BackLink fallback={`/lists/${listId}`} />
       <Card>
         <CardHeader>

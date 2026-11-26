@@ -52,9 +52,46 @@ function excludedTag(platform) {
   return platform === "ios" ? "android-only" : "ios-only";
 }
 
-/** Flows that do not run on this platform. */
-function skippedOn(platform, flows) {
-  return flows.filter((flow) => flow.tags.includes(excludedTag(platform)));
+/** Tag of the flows of the tablet layout (029): they run on a tablet only, and are the only ones run there. */
+const TABLET_TAG = "tablet";
+
+const PLATFORM_SKIP_REASON = {
+  ios: "the iOS simulator cannot cut the app's network",
+  android: "sharing into the app goes through Safari and the iOS share sheet",
+};
+
+/**
+ * Why a flow does not run on this device, or null when it runs. A tablet runs the `tablet` flows only;
+ * a phone runs every other flow.
+ * @param {string} platform  @param {"phone" | "tablet"} formFactor  @param {{ tags: string[] }} flow
+ */
+function skipReason(platform, formFactor, flow) {
+  if (flow.tags.includes(excludedTag(platform))) return PLATFORM_SKIP_REASON[platform];
+  const tabletFlow = flow.tags.includes(TABLET_TAG);
+  if (formFactor === "tablet" && !tabletFlow) return "phone layout flow: runs on a phone";
+  if (formFactor !== "tablet" && tabletFlow) return "tablet layout flow: runs on an iPad simulator or an Android tablet";
+  return null;
 }
 
-module.exports = { excludedTag, parseFlowHeader, readFlowHeader, resolveFlowPaths, skippedOn };
+/** Flows that do not run on this device (a phone unless `formFactor` says tablet). */
+function skippedOn(platform, flows, formFactor = "phone") {
+  return flows.filter((flow) => skipReason(platform, formFactor, flow) !== null);
+}
+
+/** Tag filters given to Maestro for this device. */
+function maestroTagArgs(platform, formFactor = "phone") {
+  return formFactor === "tablet"
+    ? ["--include-tags", TABLET_TAG, "--exclude-tags", excludedTag(platform)]
+    : ["--exclude-tags", `${excludedTag(platform)},${TABLET_TAG}`];
+}
+
+module.exports = {
+  TABLET_TAG,
+  excludedTag,
+  maestroTagArgs,
+  parseFlowHeader,
+  readFlowHeader,
+  resolveFlowPaths,
+  skipReason,
+  skippedOn,
+};

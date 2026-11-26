@@ -30,7 +30,7 @@ function EditItem({ listId, item }: { listId: string; item: ViewItem }) {
   const [confirmDelete, setConfirmDelete] = useState(false);
   if (!list) return null;
   return (
-    <Screen testID="item-form.screen">
+    <Screen width="form" testID="item-form.screen">
       <BackLink fallback={`/lists/${listId}`} />
       <Card>
         <CardHeader>
@@ -83,7 +83,7 @@ export default function ItemScreen() {
   const item = list.items.find((entry) => entry.id === itemId);
   if (!item) {
     return (
-      <Screen>
+      <Screen width="form">
         <BackLink fallback={`/lists/${listId}`} />
         <Empty title={t("itemMissing")} />
       </Screen>

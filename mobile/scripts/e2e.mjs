@@ -17,10 +17,6 @@ const mobileRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), "..")
 const repoRoot = path.join(mobileRoot, "..");
 const suiteDir = path.join(mobileRoot, ".maestro");
 const dataFile = path.join(repoRoot, "tmp/e2e/wishlist.json");
-const SKIP_REASON = {
-  ios: "the iOS simulator cannot cut the app's network",
-  android: "sharing into the app goes through Safari and the iOS share sheet",
-};
 
 function fail(message) {
   console.error(`✗ ${message}`);
@@ -168,7 +164,9 @@ async function main() {
     legacyPaths.renderLegacyPathsScript(legacyPaths.readLegacyPaths(repoRoot)),
   );
 
-  const skipped = flowFiles.skippedOn(device.platform, flows);
+  // A tablet runs the tablet layout flows only, a phone every other flow (029).
+  const formFactor = device.formFactor ?? "phone";
+  const skipped = flowFiles.skippedOn(device.platform, flows, formFactor);
   const toRun = flows.filter((flow) => !skipped.includes(flow));
   const startedAt = new Date();
   const outputDir = path.join(repoRoot, "tmp/e2e/results", `${junit.formatStamp(startedAt)}-${device.platform}`);
@@ -199,8 +197,7 @@ async function main() {
       // The suite's inbox: the flows read the confirmation links there (010).
       "-e",
       `MAILDEV_URL=${maildevUrl}`,
-      "--exclude-tags",
-      flowFiles.excludedTag(device.platform),
+      ...flowFiles.maestroTagArgs(device.platform, formFactor),
       ...targets,
     ];
     // The password goes through the environment (Maestro reads the MAESTRO_* variables), never as a process
@@ -220,7 +217,7 @@ async function main() {
     lang,
     startedAt,
     results,
-    skipped: skipped.map((flow) => ({ id: flow.id, name: flow.name, reason: SKIP_REASON[device.platform] })),
+    skipped: skipped.map((flow) => ({ id: flow.id, name: flow.name, reason: flowFiles.skipReason(device.platform, formFactor, flow) })),
     outputDir: path.relative(repoRoot, outputDir),
     captures: junit.capturesByFlow(pngPaths, results),
   });

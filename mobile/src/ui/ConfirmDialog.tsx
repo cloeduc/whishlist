@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } from "react-native";
 
+import { ALL_ORIENTATIONS } from "@/layout/orientation";
 import { tokens } from "@/theme/tokens";
 
 import { Button } from "./Button";
@@ -23,7 +24,7 @@ export function ModalCard({
   children: ReactNode;
 }) {
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onDismiss}>
+    <Modal visible={visible} transparent animationType="fade" supportedOrientations={ALL_ORIENTATIONS} onRequestClose={onDismiss}>
       {/* With fields (reservation), the keyboard must not cover the card: it moves up (iOS) and scrolls. */}
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
         <ScrollView
@@ -37,7 +38,8 @@ export function ModalCard({
             onPress={onDismiss}
             style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
           />
-          <View accessibilityViewIsModal>
+          {/* On a tablet the card keeps a form width instead of spanning the screen (029). */}
+          <View accessibilityViewIsModal style={{ width: "100%", maxWidth: 448, alignSelf: "center" }}>
             <Card>
               <CardHeader>
                 <CardTitle>{title}</CardTitle>

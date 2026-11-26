@@ -9,6 +9,7 @@ import { restore, useSession } from "@/auth/session";
 import { startOfflineEngine } from "@/data/store";
 import { syncNow } from "@/offline/sync";
 import { i18n } from "@/i18n";
+import { lockPhonePortrait } from "@/layout/orientation";
 import { watchNetwork } from "@/network";
 import { useAppFonts } from "@/theme/fonts";
 import { tokens } from "@/theme/tokens";
@@ -18,6 +19,8 @@ import { UpdatePrompt } from "@/features/update/UpdatePrompt";
 import { WhatsNew } from "@/features/whats-new/WhatsNew";
 
 void SplashScreen.preventAutoHideAsync();
+// Android phones stay in portrait, before the first screen is drawn (029).
+lockPhonePortrait();
 
 /**
  * Root: font, texts, session restored while the gift is shown (SC-004),
