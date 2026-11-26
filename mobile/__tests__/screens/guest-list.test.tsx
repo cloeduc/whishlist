@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 
 import GuestList from "../../app/guest/[readToken]/index";
@@ -19,6 +20,17 @@ jest.mock("expo-router", () => ({
   useFocusEffect: jest.fn(),
 }));
 jest.mock("react-native-safe-area-context", () => require("react-native-safe-area-context/jest/mock").default);
+
+const mockWindow = { width: 390, height: 844, fontScale: 1 };
+jest.mock("@/layout/useLayout", () => ({
+  useLayout: () => jest.requireActual("@/layout/layout").layoutFor(mockWindow),
+}));
+
+/** Width given to each card of a grid (029). */
+function cellWidths(gridId: string): unknown[] {
+  return screen.getAllByTestId(`${gridId}-cell`).map((cell) => StyleSheet.flatten(cell.props.style).width);
+}
+
 
 beforeEach(async () => {
   await freshDb();
@@ -377,4 +389,30 @@ test("group gift joined through its link: the list sends that claim once it know
   await render(<GuestList />);
   expect(await screen.findByText("Vous participez")).toBeOnTheScreen();
   expect(sent).toEqual([null, "claim-gift"]);
+});
+
+describe("on a tablet (029)", () => {
+  afterEach(() => Object.assign(mockWindow, { width: 390, height: 844 }));
+
+  test("the ideas are a grid in the same order, and the filters still filter", async () => {
+    Object.assign(mockWindow, { width: 1194, height: 834 });
+    fakeFetch({ "GET /public/lists/rt": () => json(200, publicList()) });
+    await render(<GuestList />);
+    await screen.findByTestId("guest.title");
+    const grid = screen.getByTestId("guest.grid");
+    const before = screen.getAllByTestId(/^guest\.offer-/).map((button) => button.props.testID);
+    expect(cellWidths("guest.grid").every((width) => width === `${100 / 3}%`)).toBe(true);
+    expect(grid).toHaveTextContent(/Idée i1/);
+    await fireEvent.press(screen.getByText("Toutes les idées"));
+    expect(screen.getAllByTestId(/^guest\.offer-/).map((button) => button.props.testID)).toEqual(before);
+  });
+
+  test("« Réserver ce cadeau » works from a card of the grid", async () => {
+    Object.assign(mockWindow, { width: 834, height: 1194 });
+    fakeFetch({ "GET /public/lists/rt": () => json(200, publicList()) });
+    await render(<GuestList />);
+    await screen.findByTestId("guest.grid");
+    await fireEvent.press(screen.getByTestId("guest.offer-0"));
+    expect(router.push).toHaveBeenCalledWith("/guest/rt/reserve?itemId=i1");
+  });
 });

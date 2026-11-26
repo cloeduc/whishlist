@@ -19,6 +19,7 @@ import { Alert } from "@/ui/Alert";
 import { BackLink } from "@/ui/BackLink";
 import { Button } from "@/ui/Button";
 import { Empty } from "@/ui/Empty";
+import { Grid, ReadingColumn } from "@/ui/Grid";
 import { OfflineBanner } from "@/ui/OfflineBanner";
 import { PillTabs } from "@/ui/PillTabs";
 import { Screen } from "@/ui/Screen";
@@ -156,6 +157,7 @@ function Ready({
       testID="guest.screen"
       header={fetchedAt ? <OfflineBanner fetchedAt={fetchedAt} pendingCount={0} /> : undefined}
       onRefresh={reload}
+      width="wide"
     >
       <BackLink />
       <GuestListHeader list={list} />
@@ -196,15 +198,19 @@ function Ready({
         />
       </View>
       {items.length === 0 ? (
-        <Empty
-          testID="guest.empty"
-          title={narrowed ? t("emptyFiltered") : t("emptyList")}
-          description={narrowed ? t("emptyHint") : t("emptyListHint")}
-        />
+        <ReadingColumn>
+          <Empty
+            testID="guest.empty"
+            title={narrowed ? t("emptyFiltered") : t("emptyList")}
+            description={narrowed ? t("emptyHint") : t("emptyListHint")}
+          />
+        </ReadingColumn>
       ) : (
-        items.map((item, index) => (
-          <GuestItemCard key={item.id} index={index} readToken={readToken} list={list} item={item} onCancelled={reload} />
-        ))
+        <Grid gap={tokens.space[6]} testID="guest.grid">
+          {items.map((item, index) => (
+            <GuestItemCard key={item.id} index={index} readToken={readToken} list={list} item={item} onCancelled={reload} />
+          ))}
+        </Grid>
       )}
     </Screen>
   );

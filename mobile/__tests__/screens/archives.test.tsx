@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 
 import Archives from "../../app/(app)/lists/[listId]/archives";
 import type { Schemas } from "@/api/client";
@@ -15,6 +16,17 @@ jest.mock("expo-router", () => ({
   useFocusEffect: jest.fn(),
 }));
 jest.mock("react-native-safe-area-context", () => require("react-native-safe-area-context/jest/mock").default);
+
+const mockWindow = { width: 390, height: 844, fontScale: 1 };
+jest.mock("@/layout/useLayout", () => ({
+  useLayout: () => jest.requireActual("@/layout/layout").layoutFor(mockWindow),
+}));
+
+/** Width given to each card of a grid (029). */
+function cellWidths(gridId: string): unknown[] {
+  return screen.getAllByTestId(`${gridId}-cell`).map((cell) => StyleSheet.flatten(cell.props.style).width);
+}
+
 
 function item(id: string): Schemas["MemberItem"] {
   return {
@@ -71,4 +83,21 @@ test("a reserved idea in the archives says to cancel its reservation instead of 
   expect(await screen.findByTestId("archives.item-taken")).toBeTruthy();
   expect(screen.getAllByTestId("archives.restore")).toHaveLength(1);
   expect(screen.getByTestId("archives.reserved-hint")).toHaveTextContent(i18n.t("list:archives.reservedHint"));
+});
+
+test("on a tablet the archived ideas are a grid, empty archives keep a reading width (029)", async () => {
+  Object.assign(mockWindow, { width: 1194, height: 834 });
+  try {
+    await putSnapshot("list:w", list);
+    fakeFetch({ "GET /lists/w": () => json(200, list) });
+    await render(
+      <ListProvider listId="w">
+        <Archives />
+      </ListProvider>,
+    );
+    expect(await screen.findByTestId("archives.grid")).toBeOnTheScreen();
+    expect(cellWidths("archives.grid")).toEqual(Array(2).fill(`${100 / 3}%`));
+  } finally {
+    Object.assign(mockWindow, { width: 390, height: 844 });
+  }
 });

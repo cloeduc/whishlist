@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { router } from "expo-router";
-import { Linking } from "react-native";
+import { StyleSheet, Linking } from "react-native";
 
 import Reservations from "../../app/(app)/lists/[listId]/reservations";
 import type { Schemas } from "@/api/client";
@@ -18,6 +18,17 @@ jest.mock("expo-router", () => ({
   useFocusEffect: jest.fn(),
 }));
 jest.mock("react-native-safe-area-context", () => require("react-native-safe-area-context/jest/mock").default);
+
+const mockWindow = { width: 390, height: 844, fontScale: 1 };
+jest.mock("@/layout/useLayout", () => ({
+  useLayout: () => jest.requireActual("@/layout/layout").layoutFor(mockWindow),
+}));
+
+/** Width given to each card of a grid (029). */
+function cellWidths(gridId: string): unknown[] {
+  return screen.getAllByTestId(`${gridId}-cell`).map((cell) => StyleSheet.flatten(cell.props.style).width);
+}
+
 
 const reservation: Schemas["MemberReservation"] = {
   id: "r",
@@ -163,4 +174,16 @@ test("group gift (028): one card with each participant, never an amount; a membe
   await fireEvent.press(screen.getByTestId("reservations.cancel-group-gift-g"));
   await fireEvent.press(screen.getByTestId("reservations.cancel-group-gift-confirm"));
   await waitFor(() => expect(cancelled).toBe(true));
+});
+
+test("on a tablet the reservations are a grid (029)", async () => {
+  Object.assign(mockWindow, { width: 834, height: 1194 });
+  try {
+    const body = { ...surpriseList, surpriseMode: false, items: [], reservations: [reservation, { ...reservation, id: "r2", itemId: "other", itemName: "Idée other" }] };
+    await renderTab(body);
+    expect(await screen.findByTestId("reservations.grid")).toBeOnTheScreen();
+    expect(cellWidths("reservations.grid")).toEqual(["50%", "50%"]);
+  } finally {
+    Object.assign(mockWindow, { width: 390, height: 844 });
+  }
 });

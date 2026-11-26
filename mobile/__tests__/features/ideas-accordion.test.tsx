@@ -12,6 +12,17 @@ jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
 jest.mock("@/data/labels", () => ({ reorderTypes: jest.fn(async () => {}) }));
 jest.mock("react-native-safe-area-context", () => require("react-native-safe-area-context/jest/mock").default);
 
+const mockWindow = { width: 390, height: 844, fontScale: 1 };
+jest.mock("@/layout/useLayout", () => ({
+  useLayout: () => jest.requireActual("@/layout/layout").layoutFor(mockWindow),
+}));
+
+/** Width given to each card of a grid (029). */
+function cellWidths(gridId: string): unknown[] {
+  return screen.getAllByTestId(`${gridId}-cell`).map((cell) => StyleSheet.flatten(cell.props.style).width);
+}
+
+
 const item: ViewItem = {
   id: "gift",
   name: "Livre",
@@ -144,4 +155,19 @@ test("an open category follows the height of its content (an idea added)", async
   expect(screen.getByText("Roman")).toBeOnTheScreen();
   await fireEvent(measure(), "layout", { nativeEvent: { layout: { x: 0, y: 0, width: 300, height: 380 } } });
   expect(height()).toBe(380);
+});
+
+test("on a tablet the ideas of an open category are a grid, the category header spans the width (029)", async () => {
+  Object.assign(mockWindow, { width: 1194, height: 834 });
+  try {
+    const two = { ...list, items: [item, { ...item, id: "other", name: "Roman", sortOrder: 1 }] };
+    await render(<IdeasAccordion list={two} />);
+    await fireEvent.press(screen.getByTestId("list.category-books"));
+    expect(screen.getByTestId("list.grid-books")).toBeOnTheScreen();
+    expect(cellWidths("list.grid-books")).toEqual(Array(2).fill(`${100 / 3}%`));
+    expect(screen.getByText("Livre")).toBeOnTheScreen();
+    expect(screen.getByText("Roman")).toBeOnTheScreen();
+  } finally {
+    Object.assign(mockWindow, { width: 390, height: 844 });
+  }
 });

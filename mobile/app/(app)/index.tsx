@@ -12,6 +12,7 @@ import { Button } from "@/ui/Button";
 import { Card } from "@/ui/Card";
 import { Empty } from "@/ui/Empty";
 import { GiftMark } from "@/ui/GiftMark";
+import { Grid, ReadingColumn } from "@/ui/Grid";
 import { ListCover } from "@/ui/ListCover";
 import { LiveGiftMark } from "@/ui/LiveGiftMark";
 import { OfflineBanner } from "@/ui/OfflineBanner";
@@ -46,6 +47,7 @@ export default function MyLists() {
   return (
     <Screen
       testID="lists.screen"
+      width="wide"
       header={<OfflineBanner fetchedAt={fetchedAt} pendingCount={pendingCount} />}
       onRefresh={() => void refresh()}
       refreshing={refreshing}
@@ -59,11 +61,13 @@ export default function MyLists() {
         </Text>
       ) : null}
       {lists.length === 0 ? (
-        <Empty testID="lists.empty" title={t("home:mine.emptyTitle")} description={t("home:mine.emptyBody")} media={<GiftMark size={64} />}>
-          <Button title={t("home:mine.newList")} onPress={() => router.push("/lists/new")} disabled={unverified} testID="lists.new" />
-        </Empty>
+        <ReadingColumn>
+          <Empty testID="lists.empty" title={t("home:mine.emptyTitle")} description={t("home:mine.emptyBody")} media={<GiftMark size={64} />}>
+            <Button title={t("home:mine.newList")} onPress={() => router.push("/lists/new")} disabled={unverified} testID="lists.new" />
+          </Empty>
+        </ReadingColumn>
       ) : (
-        <View style={{ gap: tokens.space[3] }}>
+        <Grid gap={tokens.space[3]} testID="home.grid-mine">
           {lists.map((list) => (
             <View key={list.id} style={{ gap: tokens.space[2] }}>
               <Card testID={`lists.card-${list.id}`} onPress={() => router.push(`/lists/${list.id}`)} accessibilityLabel={list.title} style={{ paddingVertical: tokens.space[3] }}>
@@ -89,7 +93,7 @@ export default function MyLists() {
               ) : null}
             </View>
           ))}
-        </View>
+        </Grid>
       )}
       <View testID="lists.subscriptions-section" style={{ gap: tokens.space[3] }}>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: tokens.space[3] }}>
@@ -103,7 +107,7 @@ export default function MyLists() {
             {t("home:followed.empty")}
           </Text>
         ) : (
-          <View style={{ gap: tokens.space[3] }}>
+          <Grid gap={tokens.space[3]} testID="home.grid-followed">
             {subscriptions.map((sub) => (
               <Card
                 key={sub.readToken}
@@ -131,7 +135,7 @@ export default function MyLists() {
                 </View>
               </Card>
             ))}
-          </View>
+          </Grid>
         )}
       </View>
     </Screen>

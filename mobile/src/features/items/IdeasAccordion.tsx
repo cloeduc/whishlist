@@ -10,6 +10,7 @@ import type { ViewItem, ViewList } from "@/offline/optimistic";
 import { tokens } from "@/theme/tokens";
 import { AccordionChevron, AccordionContent, AccordionTrigger, useAccordion } from "@/ui/Accordion";
 import { Alert } from "@/ui/Alert";
+import { Grid } from "@/ui/Grid";
 import { Shadow } from "@/ui/Shadow";
 import { Text } from "@/ui/Text";
 
@@ -142,7 +143,11 @@ function CategorySection({
             </Text>
           </View>
         ) : (
-          items.map((item) => <ItemCard key={item.id} list={list} item={item} />)
+          <Grid gap={tokens.space[3]} testID={`list.grid-${category.id}`}>
+            {items.map((item) => (
+              <ItemCard key={item.id} list={list} item={item} />
+            ))}
+          </Grid>
         )}
       </AccordionContent>
     </Shadow>

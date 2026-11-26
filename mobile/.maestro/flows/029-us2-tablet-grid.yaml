@@ -1,0 +1,67 @@
+# 029 US2, on an iPad: the home screen shows the lists in a grid, the demo list shows the ideas of an open
+# category side by side (two cards on the same row), in portrait and in landscape; the guest view is a grid
+# too, its category filter still filters, and « Réserver ce cadeau » opens the form from a card. Nothing is
+# written: the flow stops on the reservation form.
+appId: app.ohyoushouldnt.mobile
+name: "029 US2 — Ideas and lists in a grid on a tablet"
+tags:
+  - 029-us2
+  - tablet
+---
+- setOrientation: PORTRAIT
+- runFlow: ../subflows/launch-clean.yaml
+- runScript: ../scripts/strings.generated.js
+- runFlow:
+    file: ../subflows/login.yaml
+    env:
+      EMAIL: alex@example.test
+- assertVisible:
+    id: home.grid-mine
+- tapOn:
+    id: lists.card-demo-list
+
+# Portrait: the two ideas of « Livres » on the same row.
+- runFlow:
+    file: ../subflows/open-category.yaml
+    env:
+      CATEGORY: Livres
+      ITEM: Un beau roman à découvrir
+- assertVisible:
+    id: list.grid-demo-list:livres
+- assertVisible:
+    text: Carnet relié pour les idées
+    rightOf:
+      text: Un beau roman à découvrir
+
+# Landscape: still side by side, in the same order.
+- setOrientation: LANDSCAPE_LEFT
+- scrollUntilVisible:
+    element:
+      text: Carnet relié pour les idées
+- assertVisible:
+    text: Carnet relié pour les idées
+    rightOf:
+      text: Un beau roman à découvrir
+
+# The guest view: a grid, the category filter, then « Réserver ce cadeau » from a card.
+- scrollUntilVisible:
+    element:
+      id: list.view-as-guest
+    direction: UP
+- tapOn:
+    id: list.view-as-guest
+- extendedWaitUntil:
+    visible:
+      id: guest.grid
+    timeout: 20000
+- tapOn:
+    id: tab-demo-list:livres
+- assertVisible: Un beau roman à découvrir
+- assertNotVisible: Plaid tout doux
+- tapOn:
+    id: guest.offer-0
+- extendedWaitUntil:
+    visible:
+      id: guest-reserve.from-name
+    timeout: 10000
+- setOrientation: PORTRAIT
