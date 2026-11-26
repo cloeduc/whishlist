@@ -168,7 +168,7 @@ Chaque phase de user story se termine par une tâche **« Commit de la story »*
 - [X] T060 [US4] `mobile/scripts/store-screenshots.mjs` : option `--form phone|tablet` (défaut `phone`, sortie inchangée) ; en `tablet`, jouer `store-tablet.yaml` ; iOS : fichiers `ipad-NN-name.png` dans `<out>/ios/<locale>/` (simulateur « iPad Pro 13-inch (M4) », 2064 × 2752 ; contrôler la taille et échouer sinon) ; Android : `<out>/android/<locale>/images/tenInchScreenshots/NN-name.png` ; mettre à jour le commentaire d'en-tête (usage)
 - [X] T061 [US4] Documenter dans `mobile/.maestro/README.md` (section captures) la commande `--form tablet`, les simulateurs attendus et les tailles acceptées par les stores
 - [ ] T062 [US4] Produire les captures (quickstart.md US4) dans `tmp/store-screenshots/` (non versionné) en fr et en en, sur iPad 13" et « Pixel Tablet », et les relire à l'œil (fidélité au design, research R11)
-- [ ] T063 [US4] Commit de la story : vérifications vertes, puis `chore: store screenshots for iPad and Android tablets (US4)`, sans demander
+- [X] T063 [US4] Commit de la story : vérifications vertes, puis `chore: store screenshots for iPad and Android tablets (US4)`, sans demander
 
 ---
 

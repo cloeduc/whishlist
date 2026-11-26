@@ -159,7 +159,7 @@ Scripts de `scripts/` utiles aux parcours :
 
 ## Captures des stores
 
-`screenshots/store.yaml` prend les cinq captures des fiches App Store et Google Play (Mes listes, idées d'une liste, nouvelle idée, liste partagée, cadeau commun) sur les données de démo. Il ne fait pas partie de la suite (hors de `flows/`). Prérequis : le serveur de la suite (plus haut) et l'app en build Release pointée dessus.
+`screenshots/store.yaml` prend les six captures des fiches App Store et Google Play (Mes listes, idées d'une liste, nouvelle idée, liste partagée, cadeau commun, partage) sur les données de démo. Il ne fait pas partie de la suite (hors de `flows/`). Prérequis : le serveur de la suite (plus haut) et l'app en build Release pointée dessus.
 
 ```bash
 DEMO_PASSWORD=… node mobile/scripts/store-screenshots.mjs --platform ios                 # iPhone 17 Pro Max démarré (6,9")
@@ -167,3 +167,19 @@ DEMO_PASSWORD=… node mobile/scripts/store-screenshots.mjs --platform android -
 ```
 
 Le script règle la langue (`--langs fr,en`), la barre d'état (9:41, batterie pleine) et range les PNG dans `tmp/store-screenshots/` comme les attendent fastlane `deliver` (iOS) et `supply` (Android). Sur Android, la langue de l'app suit celle du téléphone (l'effacement de l'app au début du parcours annule une langue propre à l'app) : passez le téléphone dans la langue voulue, en mode Ne pas déranger. Par défaut, il ne prend qu'un émulateur ; un téléphone se désigne avec `--device`, et ses données de l'app sont effacées.
+
+### Sur tablette (029)
+
+`--form tablet` joue `screenshots/store-tablet.yaml` : les mêmes écrans en portrait, plus la liste et une idée côte à côte en paysage (`07-side-by-side`). Les données de démo et la langue se règlent comme pour le téléphone.
+
+```bash
+DEMO_PASSWORD=… node mobile/scripts/store-screenshots.mjs --platform ios --form tablet       # iPad Pro 13-inch (M4) démarré
+DEMO_PASSWORD=… node mobile/scripts/store-screenshots.mjs --platform android --form tablet   # émulateur « Pixel Tablet » démarré
+```
+
+| Plateforme | Appareil | Taille | Dossier |
+|------------|----------|--------|---------|
+| iOS | simulateur « iPad Pro 13-inch (M4) » | 2064 × 2752 (portrait) ou 2752 × 2064 (paysage), seule taille acceptée ici pour l'iPad 13" ; le script échoue sur une autre | `tmp/store-screenshots/ios/<langue>/ipad-NN-nom.png`, à côté des captures iPhone (`deliver` reconnaît l'iPad à la taille) |
+| Android | émulateur « Pixel Tablet » | celle de l'émulateur | `tmp/store-screenshots/android/<langue>/images/tenInchScreenshots/` |
+
+Un passage ne remplace que les captures de son format : celles du téléphone restent en place.
