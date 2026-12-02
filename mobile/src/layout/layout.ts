@@ -4,6 +4,8 @@
  * Pure: no React Native import, so it is tested without rendering.
  */
 
+import { tokens } from "@/theme/tokens";
+
 export type LayoutKind = "phone" | "tablet";
 
 /** Named reading widths, taken from the site (`max-w-md`, `max-w-lg`, `max-w-3xl`); `wide` for grids. */
@@ -15,12 +17,12 @@ export const CARD_MIN_WIDTH = 300;
 export const MAX_COLUMNS = 4;
 export const WIDE_MAX = 1280;
 export const SPLIT_PANE_WIDTH = 400;
-export const GRID_GAP = 16;
+export const GRID_GAP = tokens.space[4];
 
-const PHONE_MARGIN = 16;
-const TABLET_MARGIN = 24;
+const PHONE_MARGIN = tokens.space[4];
+const TABLET_MARGIN = tokens.space[6];
 
-const READING_WIDTHS: Record<ReadingWidth, number> = { form: 448, account: 512, content: 768, wide: WIDE_MAX };
+export const READING_WIDTHS: Record<ReadingWidth, number> = { form: 448, account: 512, content: 768, wide: WIDE_MAX };
 
 export type Layout = {
   kind: LayoutKind;
@@ -28,6 +30,8 @@ export type Layout = {
   margin: number;
   columns: number;
   fontScale: number;
+  /** Width left for the content of the side-by-side pane, inside its margins. */
+  paneContentWidth: number;
   /** Maximum width of a screen's content; `undefined` on a phone (full width). */
   readingWidth: (width: ReadingWidth) => number | undefined;
 };
@@ -52,6 +56,7 @@ export function layoutFor({ width, height, fontScale = 1 }: WindowSize): Layout 
     margin,
     columns: tablet ? columnsFor(usable, fontScale) : 1,
     fontScale,
+    paneContentWidth: SPLIT_PANE_WIDTH - 2 * margin,
     readingWidth: (reading) => (tablet ? READING_WIDTHS[reading] : undefined),
   };
 }

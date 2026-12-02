@@ -37,9 +37,3 @@ export function Grid({
     </View>
   );
 }
-
-/** A block next to a grid that must not span a wide screen (empty state): the site's reading width, centered. */
-export function ReadingColumn({ children }: { children: ReactNode }) {
-  const layout = useLayout();
-  return <View style={{ width: "100%", maxWidth: layout.readingWidth("content"), alignSelf: "center" }}>{children}</View>;
-}

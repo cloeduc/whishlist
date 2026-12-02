@@ -6,7 +6,6 @@ import { ListProvider, useList } from "@/features/lists/ListContext";
 import { ListScreen } from "@/features/lists/ListScreen";
 import { detailRoute } from "@/features/lists/detail-route";
 import { SplitSelectionProvider } from "@/features/lists/SplitSelection";
-import { SPLIT_PANE_WIDTH } from "@/layout/layout";
 import { useLayout } from "@/layout/useLayout";
 import { ListThemeProvider } from "@/theme/ListTheme";
 import { SplitView } from "@/ui/SplitView";
@@ -17,8 +16,8 @@ function Themed({ children }: { children: ReactNode }) {
 }
 
 function Pane() {
-  const { margin } = useLayout();
-  return <ListScreen tab="idees">{(list) => <IdeasPane list={list} contentWidth={SPLIT_PANE_WIDTH - 2 * margin} />}</ListScreen>;
+  const { paneContentWidth } = useLayout();
+  return <ListScreen tab="idees">{(list) => <IdeasPane list={list} contentWidth={paneContentWidth} />}</ListScreen>;
 }
 
 /** A list's screens share its data and take the colors of its theme (FR-031). */

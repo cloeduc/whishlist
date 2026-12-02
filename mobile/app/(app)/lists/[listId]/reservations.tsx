@@ -15,7 +15,8 @@ import { Button } from "@/ui/Button";
 import { Card, CardContent } from "@/ui/Card";
 import { ConfirmDialog } from "@/ui/ConfirmDialog";
 import { Empty } from "@/ui/Empty";
-import { Grid, ReadingColumn } from "@/ui/Grid";
+import { Grid } from "@/ui/Grid";
+import { ReadingColumn } from "@/ui/ReadingColumn";
 import { NetworkNote } from "@/ui/NetworkNote";
 import { Text } from "@/ui/Text";
 

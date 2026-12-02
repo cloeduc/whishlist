@@ -4,7 +4,6 @@ import { useState } from "react";
 import { giftKey, GuestListProvider, useSharedGuestList } from "@/features/guest/GuestListContext";
 import { GuestListView } from "@/features/guest/GuestListView";
 import { SplitSelectionProvider } from "@/features/lists/SplitSelection";
-import { SPLIT_PANE_WIDTH } from "@/layout/layout";
 import { useLayout } from "@/layout/useLayout";
 import { ListThemeProvider } from "@/theme/ListTheme";
 import { tokens } from "@/theme/tokens";
@@ -53,7 +52,7 @@ function GuestSplit({ route }: { route: string }) {
       pane={
         model && ready ? (
           <ListThemeProvider theme={ready.list.theme}>
-            <GuestListView model={model} list={ready.list} fetchedAt={ready.fetchedAt} gridWidth={SPLIT_PANE_WIDTH - 2 * layout.margin} />
+            <GuestListView model={model} list={ready.list} fetchedAt={ready.fetchedAt} gridWidth={layout.paneContentWidth} />
           </ListThemeProvider>
         ) : null
       }

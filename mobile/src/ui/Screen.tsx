@@ -7,24 +7,14 @@ import { useLayout } from "@/layout/useLayout";
 import { useTheme } from "@/theme/ListTheme";
 import { tokens } from "@/theme/tokens";
 
+import { ReadingColumn } from "./ReadingColumn";
+
 function contentStyle(layout: Layout) {
   return {
     padding: layout.margin,
     // Room for the offset shadow of the last blocks.
     paddingBottom: tokens.space[6] + tokens.shadowOffset,
   };
-}
-
-/**
- * Column of a screen's content. On a tablet it keeps a reading width and is centered (029, FR-006);
- * on a phone it spans the width. Always rendered, so a rotation never changes the tree around a form.
- */
-function Column({ layout, width, children }: { layout: Layout; width: ReadingWidth; children: ReactNode }) {
-  return (
-    <View style={{ width: "100%", maxWidth: layout.readingWidth(width), alignSelf: "center", gap: tokens.space[6] }}>
-      {children}
-    </View>
-  );
 }
 
 /**
@@ -56,9 +46,9 @@ export function Screen({
     <SafeAreaView testID={testID} edges={edges} style={{ flex: 1, backgroundColor: palette.background }}>
       {header ? (
         <View style={{ paddingHorizontal: layout.margin, paddingTop: tokens.space[2] }}>
-          <Column layout={layout} width={width}>
+          <ReadingColumn width={width} gap={tokens.space[6]}>
             {header}
-          </Column>
+          </ReadingColumn>
         </View>
       ) : null}
       <ScrollView
@@ -72,9 +62,9 @@ export function Screen({
           onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={palette.main} colors={[palette.main]} /> : undefined
         }
       >
-        <Column layout={layout} width={width}>
+        <ReadingColumn width={width} gap={tokens.space[6]}>
           {children}
-        </Column>
+        </ReadingColumn>
       </ScrollView>
     </SafeAreaView>
   );
