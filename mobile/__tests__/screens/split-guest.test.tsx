@@ -11,6 +11,7 @@ import { fakeFetch, json, me } from "../helpers/fetch";
 import { freshDb } from "../helpers/memory-db";
 import { setOnline } from "../helpers/network";
 import { publicItem as item, publicList } from "../helpers/public-list";
+import { LANDSCAPE, PORTRAIT, setWindow } from "../helpers/window";
 
 /** The route shown by the guest layout's `Stack`, moved by `router.replace` / `router.push` (029). */
 const mockRoute: { segments: string[]; params: Record<string, string | undefined>; screen: () => ComponentType } = {
@@ -58,12 +59,7 @@ jest.mock("expo-router", () => {
 });
 jest.mock("react-native-safe-area-context", () => require("react-native-safe-area-context/jest/mock").default);
 
-const LANDSCAPE = { width: 1194, height: 834, fontScale: 1 };
-const PORTRAIT = { width: 834, height: 1194, fontScale: 1 };
-const mockWindow = { ...LANDSCAPE };
-jest.mock("@/layout/useLayout", () => ({
-  useLayout: () => jest.requireActual("@/layout/layout").layoutFor(mockWindow),
-}));
+jest.mock("@/layout/useLayout", () => require("../helpers/window").layoutMock);
 
 function GuestLayout() {
   const Layout = require("../../app/guest/[readToken]/_layout").default;
@@ -72,11 +68,31 @@ function GuestLayout() {
 
 /** Follows the navigation asked by the screens, then draws the layout again. */
 async function navigate() {
-  const calls = [...jest.mocked(router.replace).mock.calls, ...jest.mocked(router.push).mock.calls];
-  const last = calls.at(-1);
-  if (last) go(String(last[0]));
+  // The last navigation asked, push or replace, in the order of the calls.
+  const calls = [jest.mocked(router.replace).mock, jest.mocked(router.push).mock].flatMap((mock) =>
+    mock.calls.map((args, index) => ({ href: String(args[0]), order: mock.invocationCallOrder[index] })),
+  );
+  const last = calls.sort((a, b) => a.order - b.order).at(-1);
+  if (last) go(last.href);
   await screen.rerender(<GuestLayout />);
 }
+
+/** The group gift of the first idea, open, seen by someone who has not joined it. */
+const openGift = {
+  token: "gift-tok",
+  status: "open",
+  listTitle: "Liste d'Alex",
+  item: { name: "Vélo", typeLabel: "Sport", url: null, imageUrl: null, priceCents: 2000, priceLabel: "€20.00", description: null, secondHandOk: false },
+  participantCount: 1,
+  totalCents: 500,
+  remainingCents: 1500,
+  goalReached: false,
+  participantNames: ["Sam"],
+  me: null,
+  participations: null,
+  thread: null,
+  claimKey: "ck-rt",
+};
 
 const giftSummary = { token: "gift-tok", status: "open", participantCount: 1, totalCents: 500, remainingCents: 1490, goalReached: false, mine: false };
 
@@ -86,7 +102,7 @@ beforeEach(async () => {
   await clearGuestAccess();
   await i18n.changeLanguage("en");
   await setOnline(true);
-  Object.assign(mockWindow, LANDSCAPE);
+  setWindow(LANDSCAPE);
   go("/guest/rt");
   jest.mocked(router.replace).mockClear();
   jest.mocked(router.push).mockClear();
@@ -114,8 +130,9 @@ test("« I'm giving this » opens the form on the right; once sent, the pane sho
   });
   await render(<GuestLayout />);
   await fireEvent.press(await screen.findByTestId("guest.offer-0"));
-  expect(router.replace).toHaveBeenCalledWith("/guest/rt/reserve?itemId=i1");
-  expect(router.push).not.toHaveBeenCalled();
+  // Pushed from the empty right side: going back, or rotating to portrait, returns to the list (review).
+  expect(router.push).toHaveBeenCalledWith("/guest/rt/reserve?itemId=i1");
+  expect(router.replace).not.toHaveBeenCalled();
   await navigate();
   expect(await screen.findByTestId("guest-reserve.screen")).toBeOnTheScreen();
   expect(screen.getByTestId("split.pane")).toBeOnTheScreen();
@@ -146,26 +163,11 @@ test("with something typed in the form, another idea of the pane asks first", as
 test("a group gift opens on the right, through the guest view, and its calls never carry the list's token", async () => {
   const { calls } = fakeFetch({
     "GET /public/lists/rt": () => json(200, publicList([item("i1", "t1", { groupGift: giftSummary }), item("i2", "t2")])),
-    "GET /public/group-gifts/gift-tok": () =>
-      json(200, {
-        token: "gift-tok",
-        status: "open",
-        listTitle: "Liste d'Alex",
-        item: { name: "Vélo", typeLabel: "Sport", url: null, imageUrl: null, priceCents: 2000, priceLabel: "€20.00", description: null, secondHandOk: false },
-        participantCount: 1,
-        totalCents: 500,
-        remainingCents: 1500,
-        goalReached: false,
-        participantNames: ["Sam"],
-        me: null,
-        participations: null,
-        thread: null,
-        claimKey: "ck-rt",
-      }),
+    "GET /public/group-gifts/gift-tok": () => json(200, openGift),
   });
   await render(<GuestLayout />);
   await fireEvent.press(await screen.findByTestId("guest.group-gift-open-0"));
-  expect(router.replace).toHaveBeenCalledWith("/guest/rt/gift/gift-tok");
+  expect(router.push).toHaveBeenCalledWith("/guest/rt/gift/gift-tok");
   await navigate();
   expect(await screen.findByTestId("gift.summary")).toBeOnTheScreen();
   expect(screen.getByTestId("split.pane")).toBeOnTheScreen();
@@ -174,7 +176,7 @@ test("a group gift opens on the right, through the guest view, and its calls nev
 });
 
 test("in portrait the screens are full width and the cards push, as on a phone", async () => {
-  Object.assign(mockWindow, PORTRAIT);
+  setWindow(PORTRAIT);
   fakeFetch({ "GET /public/lists/rt": () => json(200, publicList()) });
   await render(<GuestLayout />);
   await fireEvent.press(await screen.findByTestId("guest.offer-0"));
@@ -189,7 +191,7 @@ test("turning to portrait on the form keeps what was typed, without the pane", a
   await render(<GuestLayout />);
   await fireEvent.changeText(await screen.findByTestId("guest-reserve.from-name"), "Sam");
   const input = screen.getByTestId("guest-reserve.from-name");
-  Object.assign(mockWindow, PORTRAIT);
+  setWindow(PORTRAIT);
   await screen.rerender(<GuestLayout />);
   expect(screen.queryByTestId("split.pane")).toBeNull();
   expect(screen.getByTestId("guest-reserve.from-name")).toBe(input);
@@ -208,7 +210,7 @@ test("the filters are shared: a category chosen in the pane stays when turning t
   await render(<GuestLayout />);
   await fireEvent.press(await screen.findByText("Livres"));
   expect(screen.queryByText("Idée i1")).toBeNull();
-  Object.assign(mockWindow, PORTRAIT);
+  setWindow(PORTRAIT);
   await screen.rerender(<GuestLayout />);
   expect(await screen.findByText("Idée i2")).toBeOnTheScreen();
   expect(screen.queryByText("Idée i1")).toBeNull();
@@ -231,4 +233,45 @@ test("from « View as a guest » (preview), a member sees the guest view", async
   await render(<GuestLayout />);
   expect(await screen.findByTestId("guest.title")).toBeOnTheScreen();
   expect(router.replace).not.toHaveBeenCalledWith("/lists/w");
+});
+
+test("with an amount typed in the group gift, another idea of the pane asks first (FR-016)", async () => {
+  fakeFetch({
+    "GET /public/lists/rt": () => json(200, publicList([item("i1", "t1", { groupGift: giftSummary }), item("i2", "t2")])),
+    "GET /public/group-gifts/gift-tok": () => json(200, openGift),
+  });
+  go("/guest/rt/gift/gift-tok");
+  await render(<GuestLayout />);
+  await fireEvent.changeText(await screen.findByTestId("gift.amount"), "10");
+  await fireEvent.press(screen.getByTestId("guest.offer-1"));
+  expect(router.replace).not.toHaveBeenCalled();
+  expect(screen.getByTestId("split.discard-confirm")).toBeOnTheScreen();
+  await fireEvent.press(screen.getByTestId("split.discard-confirm-keep"));
+  expect(screen.getByTestId("gift.amount").props.value).toBe("10");
+});
+
+test("a group gift opened by its link has no pane and never reads the list's token (T042)", async () => {
+  const { calls } = fakeFetch({ "GET /public/group-gifts/gift-tok": () => json(200, openGift) });
+  mockRoute.segments = ["gift", "[token]"];
+  mockRoute.params = { token: "gift-tok" };
+  const GiftLink = require("../../app/gift/[token]").default;
+  await render(<GiftLink />);
+  expect(await screen.findByTestId("gift.summary")).toBeOnTheScreen();
+  expect(screen.queryByTestId("split.pane")).toBeNull();
+  expect(calls.some((call) => call.includes("/public/lists/"))).toBe(false);
+});
+
+test("another list opened over this one starts from scratch: nothing of the first list stays (principle II)", async () => {
+  fakeFetch({
+    "GET /public/lists/rt": () => json(200, publicList()),
+    "GET /public/lists/rt2": () => new Promise<Response>(() => undefined),
+  });
+  await render(<GuestLayout />);
+  await fireEvent.press(await screen.findByText("Livres"));
+  expect(screen.getByTestId("guest.offer-0")).toBeOnTheScreen();
+  go("/guest/rt2");
+  await screen.rerender(<GuestLayout />);
+  // List B still loading: list A is gone, not shown with B's links.
+  expect(screen.queryByTestId("guest.offer-0")).toBeNull();
+  expect(screen.queryByTestId("split.pane")).toBeNull();
 });

@@ -1,17 +1,15 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { useState } from "react";
-import { Pressable, StyleSheet } from "react-native";
+import { Pressable } from "react-native";
 
 import { Text } from "@/ui/Text";
 import { Grid } from "@/ui/Grid";
+import { cellWidths, setWindow } from "../helpers/window";
 
-const mockWindow = { width: 390, height: 844, fontScale: 1 };
-jest.mock("@/layout/useLayout", () => ({
-  useLayout: () => jest.requireActual("@/layout/layout").layoutFor(mockWindow),
-}));
+jest.mock("@/layout/useLayout", () => require("../helpers/window").layoutMock);
 
 function resize(width: number, height: number, fontScale = 1) {
-  Object.assign(mockWindow, { width, height, fontScale });
+  setWindow({ width, height, fontScale });
 }
 
 /** A card with its own state: it must survive a change in the number of columns. */
@@ -22,10 +20,6 @@ function Counter({ id }: { id: string }) {
       <Text>{`${id}:${count}`}</Text>
     </Pressable>
   );
-}
-
-function cellWidths(): unknown[] {
-  return screen.getAllByTestId("grid-cell").map((cell) => StyleSheet.flatten(cell.props.style).width);
 }
 
 function cards() {
@@ -42,22 +36,22 @@ afterEach(() => resize(390, 844));
 
 test("on a phone each card takes the whole width", async () => {
   await render(cards());
-  expect(cellWidths()).toEqual(["100%", "100%", "100%"]);
+  expect(cellWidths("grid")).toEqual(["100%", "100%", "100%"]);
 });
 
 test("on a tablet, two columns in portrait and three in landscape", async () => {
   resize(834, 1194);
   const view = await render(cards());
-  expect(cellWidths()).toEqual(["50%", "50%", "50%"]);
+  expect(cellWidths("grid")).toEqual(["50%", "50%", "50%"]);
   resize(1194, 834);
   await view.rerender(cards());
-  expect(cellWidths()).toEqual([`${100 / 3}%`, `${100 / 3}%`, `${100 / 3}%`]);
+  expect(cellWidths("grid")).toEqual([`${100 / 3}%`, `${100 / 3}%`, `${100 / 3}%`]);
 });
 
 test("a larger text size gives fewer columns", async () => {
   resize(1194, 834, 2);
   await render(cards());
-  expect(cellWidths()).toEqual(["100%", "100%", "100%"]);
+  expect(cellWidths("grid")).toEqual(["100%", "100%", "100%"]);
 });
 
 test("rotating keeps each card mounted, with its state", async () => {
@@ -80,5 +74,5 @@ test("contentWidth replaces the window's width (the side-by-side pane holds one 
       <Text key="b">b</Text>
     </Grid>,
   );
-  expect(cellWidths()).toEqual(["100%", "100%"]);
+  expect(cellWidths("grid")).toEqual(["100%", "100%"]);
 });

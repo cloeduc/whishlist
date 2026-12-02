@@ -3,6 +3,7 @@ import { useState } from "react";
 
 import { giftKey, GuestListProvider, useSharedGuestList } from "@/features/guest/GuestListContext";
 import { GuestListView } from "@/features/guest/GuestListView";
+import { guestRoute } from "@/features/lists/detail-route";
 import { SplitSelectionProvider } from "@/features/lists/SplitSelection";
 import { useLayout } from "@/layout/useLayout";
 import { ListThemeProvider } from "@/theme/ListTheme";
@@ -12,12 +13,6 @@ import { SplitView } from "@/ui/SplitView";
 /** Screens of the guest view that open next to the list on a tablet in landscape (029, contracts/layout.md). */
 const PANE_ROUTES = new Set(["index", "reserve", "gift"]);
 
-/** Screen of the guest view shown on the right: the segment after `[readToken]`. */
-function currentRoute(segments: string[]): string {
-  const at = segments.indexOf("[readToken]");
-  return (at === -1 ? undefined : segments[at + 1]) ?? "index";
-}
-
 /**
  * Guest view of a list (011): one load and one set of filters shared by its screens, and on a tablet in
  * landscape the list in a pane next to the idea, the reservation or the group gift (029, research R5).
@@ -25,8 +20,14 @@ function currentRoute(segments: string[]): string {
  */
 export default function GuestLayout() {
   const { readToken } = useLocalSearchParams<{ readToken: string }>();
+  // Another list opened over this one (a link to `/guest/B` on `/guest/A`) starts from scratch: no model,
+  // filter, unlock or member check of the previous list survives (principle II).
+  return <GuestLayoutFor key={readToken} readToken={readToken} />;
+}
+
+function GuestLayoutFor({ readToken }: { readToken: string }) {
   const params = useGlobalSearchParams<{ itemId?: string; token?: string; typeId?: string; preview?: string }>();
-  const route = currentRoute(useSegments() as string[]);
+  const route = guestRoute(useSegments());
   // Decided on arrival: a member opening their own list's link lands on their member view (except a preview).
   const [checkMember] = useState(() => route === "index" && params.preview !== "1");
   const [initialType] = useState(params.typeId);
@@ -46,13 +47,20 @@ function GuestSplit({ route }: { route: string }) {
   const model = useSharedGuestList();
   const layout = useLayout();
   const ready = model?.state.status === "ready" ? model.state : null;
+  const sideBySide = ready !== null && PANE_ROUTES.has(route);
   return (
     <SplitView
-      showPane={ready !== null && PANE_ROUTES.has(route)}
+      sideBySide={sideBySide}
+      onIndex={route === "index"}
       pane={
         model && ready ? (
           <ListThemeProvider theme={ready.list.theme}>
-            <GuestListView model={model} list={ready.list} fetchedAt={ready.fetchedAt} gridWidth={layout.paneContentWidth} />
+            <GuestListView
+              model={model}
+              list={ready.list}
+              fetchedAt={ready.fetchedAt}
+              gridWidth={layout.split && sideBySide ? layout.paneContentWidth : undefined}
+            />
           </ListThemeProvider>
         ) : null
       }

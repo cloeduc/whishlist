@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { router } from "expo-router";
-import { StyleSheet, Linking } from "react-native";
+import { Linking } from "react-native";
 
 import Reservations from "../../app/(app)/lists/[listId]/reservations";
 import type { Schemas } from "@/api/client";
@@ -12,6 +12,7 @@ import { getSnapshot, putSnapshot } from "@/offline/snapshot";
 import { fakeFetch, json } from "../helpers/fetch";
 import { freshDb } from "../helpers/memory-db";
 import { setOnline } from "../helpers/network";
+import { cellWidths, setWindow } from "../helpers/window";
 
 jest.mock("expo-router", () => ({
   router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => true },
@@ -19,15 +20,7 @@ jest.mock("expo-router", () => ({
 }));
 jest.mock("react-native-safe-area-context", () => require("react-native-safe-area-context/jest/mock").default);
 
-const mockWindow = { width: 390, height: 844, fontScale: 1 };
-jest.mock("@/layout/useLayout", () => ({
-  useLayout: () => jest.requireActual("@/layout/layout").layoutFor(mockWindow),
-}));
-
-/** Width given to each card of a grid (029). */
-function cellWidths(gridId: string): unknown[] {
-  return screen.getAllByTestId(`${gridId}-cell`).map((cell) => StyleSheet.flatten(cell.props.style).width);
-}
+jest.mock("@/layout/useLayout", () => require("../helpers/window").layoutMock);
 
 
 const reservation: Schemas["MemberReservation"] = {
@@ -177,13 +170,25 @@ test("group gift (028): one card with each participant, never an amount; a membe
 });
 
 test("on a tablet the reservations are a grid (029)", async () => {
-  Object.assign(mockWindow, { width: 834, height: 1194 });
+  setWindow({ width: 834, height: 1194 });
   try {
     const body = { ...surpriseList, surpriseMode: false, items: [], reservations: [reservation, { ...reservation, id: "r2", itemId: "other", itemName: "Idée other" }] };
     await renderTab(body);
     expect(await screen.findByTestId("reservations.grid")).toBeOnTheScreen();
     expect(cellWidths("reservations.grid")).toEqual(["50%", "50%"]);
   } finally {
-    Object.assign(mockWindow, { width: 390, height: 844 });
+    setWindow({ width: 390, height: 844 });
+  }
+});
+
+test("on a tablet, surprise mode hides the reservations exactly as on a phone (020, 029)", async () => {
+  setWindow({ width: 1194, height: 834 });
+  try {
+    await renderTab(surpriseList, { "GET /lists/w/reservations": () => json(200, { reservations: [reservation] }) });
+    expect(await screen.findByTestId("reservations.hidden")).toBeOnTheScreen();
+    expect(screen.queryByTestId("reservations.grid")).toBeNull();
+    expect(screen.queryByText(/Morgan/)).toBeNull();
+  } finally {
+    setWindow({ width: 390, height: 844 });
   }
 });

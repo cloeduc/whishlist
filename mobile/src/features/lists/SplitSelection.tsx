@@ -1,7 +1,10 @@
+import { router, type Href } from "expo-router";
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { View, type ViewStyle } from "react-native";
 
 import { useLayout } from "@/layout/useLayout";
+import { tokens } from "@/theme/tokens";
 import { ConfirmDialog } from "@/ui/ConfirmDialog";
 
 type SplitSelectionValue = {
@@ -74,4 +77,28 @@ export function SplitSelectionProvider({ activeId, children }: { activeId: strin
 /** Outside a provider (phone, portrait screens): opening never asks. */
 export function useSplitSelection(): SplitSelectionValue {
   return useContext(SplitSelectionContext);
+}
+
+/**
+ * Opens an idea, a reservation or a gift from the list. Side by side it opens on the right: pushed when
+ * the right side waits for one (so going back, or rotating to portrait, returns to the list), in place of
+ * the one already there otherwise, after asking if it has unsaved input (029, FR-016). Elsewhere, pushed.
+ */
+export function useOpenDetail(): (id: string, href: Href) => void {
+  const selection = useSplitSelection();
+  return (id, href) => {
+    if (!selection.split) {
+      router.push(href);
+      return;
+    }
+    selection.select(id, () => (selection.activeId ? router.replace(href) : router.push(href)));
+  };
+}
+
+/** Frame of the card whose idea is open on the right (029). */
+export const activeCardStyle: ViewStyle = { borderWidth: tokens.borderWidth * 2 };
+
+/** Marker for the e2e flows on the card open on the right: it covers the card, so it has a size. */
+export function ActiveMarker({ testID }: { testID: string }) {
+  return <View testID={testID} pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />;
 }

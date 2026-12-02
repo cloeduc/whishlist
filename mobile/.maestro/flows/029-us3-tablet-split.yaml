@@ -1,6 +1,6 @@
 # 029 US3: on a tablet in landscape, an idea opens next to the list; another idea with unsaved input asks
-# first; turning to portrait keeps the open idea and its input; the guest view opens « Réserver ce cadeau »
-# next to its list. Runs on a tablet only (tag `tablet`). See specs/029-tablet-layout/spec.md.
+# first; turning to portrait keeps the open idea and its input, saved back in landscape it shows its new name
+# on the left; the guest view opens « Réserver ce cadeau » next to its list, sends it and cancels it. Runs on a tablet only (tag `tablet`). See specs/029-tablet-layout/spec.md.
 appId: app.ohyoushouldnt.mobile
 name: "029 US3 — List and detail side by side in landscape"
 tags:
@@ -77,12 +77,22 @@ tags:
 - assertNotVisible:
     id: split.pane
 - assertVisible: .*rouge.*
+
+# Back to landscape, save: the right side waits again and the card on the left shows the new name.
+- setOrientation: LANDSCAPE_LEFT
+- scrollUntilVisible:
+    element:
+      id: item-form.submit
 - tapOn:
-    id: back-link.back
+    id: item-form.submit
 - extendedWaitUntil:
     visible:
-      id: list.screen
+      id: list.detail-empty
     timeout: 10000
+- assertVisible:
+    text: Vélo ${output.unique} rouge
+    childOf:
+      id: split.pane
 
 # The guest view in landscape: « Réserver ce cadeau » opens next to the list.
 - setOrientation: LANDSCAPE_LEFT
@@ -105,6 +115,34 @@ tags:
     id: split.pane
 - assertVisible:
     id: guest.item-0-active
+
+# Send it: the right side waits again, « Réservé par vous » on the card of the pane; then cancel.
+- tapOn:
+    id: guest-reserve.from-name
+- inputText: E2E invité
+- hideKeyboard:
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: guest-reserve.submit
+- tapOn:
+    id: guest-reserve.submit
+- extendedWaitUntil:
+    visible:
+      id: guest.detail-empty
+    timeout: 20000
+- assertVisible:
+    id: guest.cancel-0
+    childOf:
+      id: split.pane
+- tapOn:
+    id: guest.cancel-0
+- tapOn:
+    id: guest.cancel-confirm-0
+- extendedWaitUntil:
+    visible:
+      id: guest.offer-0
+    timeout: 20000
 
 - setOrientation: PORTRAIT
 - runFlow: ../subflows/back-and-logout.yaml

@@ -6,7 +6,7 @@ import type { ViewList } from "@/offline/optimistic";
 import { Button } from "@/ui/Button";
 import { RejectedAlert } from "@/ui/RejectedAlert";
 
-import { useSplitSelection } from "./SplitSelection";
+import { useOpenDetail } from "./SplitSelection";
 
 /**
  * Content of the Ideas tab: a refused list, « Ajouter une idée », the categories and their ideas.
@@ -32,10 +32,6 @@ export function IdeasPane({ list, contentWidth }: { list: ViewList; contentWidth
 
 /** « Ajouter une idée »: side by side, the form opens on the right in place of an idea already there. */
 export function useAddIdea(listId: string): () => void {
-  const selection = useSplitSelection();
-  return () => {
-    const href = `/lists/${listId}/items/new` as const;
-    if (selection.split) selection.select("new", () => (selection.activeId ? router.replace(href) : router.push(href)));
-    else router.push(href);
-  };
+  const openDetail = useOpenDetail();
+  return () => openDetail("new", `/lists/${listId}/items/new`);
 }

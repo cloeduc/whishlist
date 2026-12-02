@@ -8,6 +8,7 @@ import { GuestFollow } from "@/features/guest/GuestFollow";
 import { useGuestListFor } from "@/features/guest/GuestListContext";
 import { GuestListView } from "@/features/guest/GuestListView";
 import { UnlockCard } from "@/features/guest/UnlockCard";
+import { DetailEmpty } from "@/features/lists/DetailEmpty";
 import { useSplitSelection } from "@/features/lists/SplitSelection";
 import { ListThemeProvider } from "@/theme/ListTheme";
 import { Alert } from "@/ui/Alert";
@@ -15,6 +16,7 @@ import { BackLink } from "@/ui/BackLink";
 import { Button } from "@/ui/Button";
 import { Empty } from "@/ui/Empty";
 import { Screen } from "@/ui/Screen";
+import { usePaneHost } from "@/ui/SplitView";
 import { Text } from "@/ui/Text";
 
 
@@ -31,6 +33,7 @@ export default function GuestList() {
   const model = useGuestListFor(readToken, { checkMember: preview !== "1", initialType: typeId });
   const { state, reload } = model;
   const { split } = useSplitSelection();
+  const hosted = usePaneHost();
   // Back on the list (after a reservation, for example): reloaded, to show « Réservé par vous ».
   const focusedOnce = useRef(false);
   useFocusEffect(
@@ -68,16 +71,13 @@ export default function GuestList() {
     );
   }
   if (state.status === "locked") return <Unlock readToken={readToken} onUnlocked={reload} />;
+  // Inside the guest layout the list is drawn by its pane (029), so a rotation never remounts it: this
+  // screen only fills the right side while no idea is open.
+  if (split) return <DetailEmpty testID="guest.detail-empty" description={t("mobile:split.emptyGuestBody")} />;
+  if (hosted) return null;
   return (
     <ListThemeProvider theme={state.list.theme}>
-      {split ? (
-        // On a tablet in landscape the list is in the pane on the left (029): the right waits for an idea.
-        <Screen testID="guest.detail">
-          <Empty testID="guest.detail-empty" title={t("mobile:split.emptyTitle")} description={t("mobile:split.emptyGuestBody")} />
-        </Screen>
-      ) : (
-        <GuestListView model={model} list={state.list} fetchedAt={state.fetchedAt} />
-      )}
+      <GuestListView model={model} list={state.list} fetchedAt={state.fetchedAt} />
     </ListThemeProvider>
   );
 }

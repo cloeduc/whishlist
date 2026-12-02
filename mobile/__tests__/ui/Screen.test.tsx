@@ -3,9 +3,9 @@ import { StyleSheet, type ViewStyle } from "react-native";
 
 import { Screen, ScreenList } from "@/ui/Screen";
 import { Text } from "@/ui/Text";
+import { setWindow } from "../helpers/window";
 
-let mockWindow = { width: 390, height: 844, fontScale: 1 };
-jest.mock("@/layout/useLayout", () => ({ useLayout: () => jest.requireActual("@/layout/layout").layoutFor(mockWindow) }));
+jest.mock("@/layout/useLayout", () => require("../helpers/window").layoutMock);
 jest.mock("react-native-safe-area-context", () => require("react-native-safe-area-context/jest/mock").default);
 
 /** Style of the column that holds a screen's content: the parent of its first child. */
@@ -37,7 +37,7 @@ async function renderScreen(width?: "form" | "account" | "content" | "wide") {
 }
 
 afterEach(() => {
-  mockWindow = { width: 390, height: 844, fontScale: 1 };
+  setWindow({ width: 390, height: 844, fontScale: 1 });
 });
 
 test("on a phone the content spans the width with a 16 margin, as before", async () => {
@@ -52,14 +52,14 @@ test.each([
   ["content", 768],
   ["wide", 1280],
 ] as const)("on a tablet, width %s keeps the content to %i and centers it", async (width, maxWidth) => {
-  mockWindow = { width: 834, height: 1194, fontScale: 1 };
+  setWindow({ width: 834, height: 1194, fontScale: 1 });
   await renderScreen(width);
   expect(columnStyle()).toMatchObject({ maxWidth, alignSelf: "center", width: "100%" });
   expect(scrollPadding()).toBe(24);
 });
 
 test("on a tablet the default width is the content width", async () => {
-  mockWindow = { width: 834, height: 1194, fontScale: 1 };
+  setWindow({ width: 834, height: 1194, fontScale: 1 });
   await renderScreen();
   expect(columnStyle().maxWidth).toBe(768);
 });
@@ -78,7 +78,7 @@ test("ScreenList keeps the reading width on a tablet and spans the width on a ph
   await render(list());
   const listStyle = (): ViewStyle => StyleSheet.flatten(scrollViewOf("row").props.style as ViewStyle) ?? {};
   expect(listStyle().maxWidth).toBeUndefined();
-  mockWindow = { width: 834, height: 1194, fontScale: 1 };
+  setWindow({ width: 834, height: 1194, fontScale: 1 });
   await screen.rerender(list());
   expect(listStyle()).toMatchObject({ maxWidth: 448, alignSelf: "center" });
 });

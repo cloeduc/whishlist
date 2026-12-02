@@ -7,20 +7,13 @@ import { reorderTypes } from "@/data/labels";
 import { IdeasAccordion } from "@/features/items/IdeasAccordion";
 import { i18n } from "@/i18n";
 import type { ViewItem, ViewList } from "@/offline/optimistic";
+import { cellWidths, setWindow } from "../helpers/window";
 
 jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
 jest.mock("@/data/labels", () => ({ reorderTypes: jest.fn(async () => {}) }));
 jest.mock("react-native-safe-area-context", () => require("react-native-safe-area-context/jest/mock").default);
 
-const mockWindow = { width: 390, height: 844, fontScale: 1 };
-jest.mock("@/layout/useLayout", () => ({
-  useLayout: () => jest.requireActual("@/layout/layout").layoutFor(mockWindow),
-}));
-
-/** Width given to each card of a grid (029). */
-function cellWidths(gridId: string): unknown[] {
-  return screen.getAllByTestId(`${gridId}-cell`).map((cell) => StyleSheet.flatten(cell.props.style).width);
-}
+jest.mock("@/layout/useLayout", () => require("../helpers/window").layoutMock);
 
 
 const item: ViewItem = {
@@ -158,7 +151,7 @@ test("an open category follows the height of its content (an idea added)", async
 });
 
 test("on a tablet the ideas of an open category are a grid, the category header spans the width (029)", async () => {
-  Object.assign(mockWindow, { width: 1194, height: 834 });
+  setWindow({ width: 1194, height: 834 });
   try {
     const two = { ...list, items: [item, { ...item, id: "other", name: "Roman", sortOrder: 1 }] };
     await render(<IdeasAccordion list={two} />);
@@ -168,6 +161,6 @@ test("on a tablet the ideas of an open category are a grid, the category header 
     expect(screen.getByText("Livre")).toBeOnTheScreen();
     expect(screen.getByText("Roman")).toBeOnTheScreen();
   } finally {
-    Object.assign(mockWindow, { width: 390, height: 844 });
+    setWindow({ width: 390, height: 844 });
   }
 });

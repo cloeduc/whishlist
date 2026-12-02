@@ -1,4 +1,4 @@
-import { router, type Href } from "expo-router";
+import type { Href } from "expo-router";
 import { useCallback, useState } from "react";
 import { Linking, View } from "react-native";
 import { useTranslation } from "react-i18next";
@@ -8,7 +8,7 @@ import { groupGiftSummaryText } from "../../../../src/site/group-gift-text";
 import type { Schemas } from "@/api/client";
 import { currentLocale, intlLocale } from "@/i18n";
 import { useServerAction } from "@/features/errors";
-import { useSplitSelection } from "@/features/lists/SplitSelection";
+import { ActiveMarker, activeCardStyle, useOpenDetail, useSplitSelection } from "@/features/lists/SplitSelection";
 import { useOnline } from "@/network";
 import { tokens } from "@/theme/tokens";
 import { Alert } from "@/ui/Alert";
@@ -52,8 +52,7 @@ export function GuestItemCard({
   const link = webUrl(item.url);
   const gift = item.groupGift ?? null;
   const selection = useSplitSelection();
-  // Side by side on a tablet (029): the idea opens on the right, in place of the one shown there.
-  const open = (id: string, href: Href) => (selection.split ? selection.select(id, () => router.replace(href)) : router.push(href));
+  const open = useOpenDetail();
   const active = selection.split && (selection.activeId === item.id || (gift !== null && selection.activeId === giftKey(gift.token)));
   const cancel = useServerAction(
     useCallback(async () => {
@@ -64,8 +63,8 @@ export function GuestItemCard({
   );
 
   return (
-    <Card testID={`guest.item-${index}`} style={active ? { borderWidth: tokens.borderWidth * 2 } : undefined}>
-      {active ? <View testID={`guest.item-${index}-active`} style={{ position: "absolute" }} /> : null}
+    <Card testID={`guest.item-${index}`} style={active ? activeCardStyle : undefined}>
+      {active ? <ActiveMarker testID={`guest.item-${index}-active`} /> : null}
       <CardHeader
         action={
           item.priceLabel ? (

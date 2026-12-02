@@ -60,3 +60,28 @@ it("Expo's real loader reads app.config.ts, with the app links in production", (
   const data = config.android?.intentFilters?.[0]?.data;
   expect((Array.isArray(data) ? data : []).map((entry) => entry.pathPrefix)).toEqual(androidPathPrefixes());
 }, 60000);
+
+describe("tablets (029, FR-001, FR-002)", () => {
+  const config = () => configWith({ EXPO_PUBLIC_API_URL: "https://ohyoushouldnt.app", APP_VARIANT: "production" });
+
+  it("declares the iPad and lets the window turn", () => {
+    expect(config().ios?.supportsTablet).toBe(true);
+    expect(config().orientation).toBe("default");
+  });
+
+  it("keeps the iPhone in portrait and gives the iPad the four orientations, without forcing full screen", () => {
+    const plist = config().ios?.infoPlist ?? {};
+    expect(plist.UISupportedInterfaceOrientations).toEqual(["UIInterfaceOrientationPortrait"]);
+    expect(plist["UISupportedInterfaceOrientations~ipad"]).toEqual(
+      expect.arrayContaining([
+        "UIInterfaceOrientationPortrait",
+        "UIInterfaceOrientationPortraitUpsideDown",
+        "UIInterfaceOrientationLandscapeLeft",
+        "UIInterfaceOrientationLandscapeRight",
+      ]),
+    );
+    expect(plist["UISupportedInterfaceOrientations~ipad"]).toHaveLength(4);
+    // Multitasking (Split View, Slide Over) needs it absent (research R1).
+    expect(plist.UIRequiresFullScreen).toBeUndefined();
+  });
+});

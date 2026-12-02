@@ -14,9 +14,9 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
-const { FORMS, flowFile, outputFolder, outputName, ownsFile, pngFileSize, sizeProblem } = createRequire(import.meta.url)(
-  "./e2e/store-form.cjs",
-);
+const require = createRequire(import.meta.url);
+const { FORMS, flowFile, outputFolder, outputName, ownsFile, pngFileSize, sizeProblem } = require("./e2e/store-form.cjs");
+const { listDevices } = require("./e2e/checks.cjs");
 
 const mobile = resolve(import.meta.dirname, "..");
 const args = Object.fromEntries(
@@ -101,32 +101,28 @@ function restoreAndroid(device) {
 
 function defaultDevice() {
   if (args.device) return args.device;
+  // The booted devices of the form asked, as the e2e command sees them (scripts/e2e/checks.cjs).
+  const devices = listDevices().filter((d) => d.platform === platform && d.formFactor === form);
   if (platform === "ios") {
-    const booted = JSON.parse(run("xcrun", ["simctl", "list", "devices", "booted", "-j"])).devices;
     // The App Store's largest sizes: iPhone 6.9" and iPad 13".
     const wanted = form === "tablet" ? /iPad-Pro-13-inch/ : /iPhone-17-Pro-Max$/;
-    const devices = Object.values(booted).flat().filter((d) => wanted.test(d.deviceTypeIdentifier));
-    if (devices.length !== 1) {
+    const matching = devices.filter((d) => wanted.test(d.model));
+    if (matching.length !== 1) {
       fail(
         form === "tablet"
           ? "Boot exactly one iPad Pro 13-inch (M4) simulator, or pass --device <udid>"
           : "Boot exactly one iPhone 17 Pro Max simulator (6.9\"), or pass --device <udid>",
       );
     }
-    return devices[0].udid;
+    return matching[0].id;
   }
   // An emulator unless a phone is named with --device: the flow clears the app's data and changes its
   // language and the status bar.
-  const serials = run("adb", ["devices"])
-    .split("\n")
-    .slice(1)
-    .filter((line) => line.endsWith("device"))
-    .map((line) => line.split("\t")[0])
-    .filter((serial) => serial.startsWith("emulator-"));
-  if (serials.length !== 1) {
+  const emulators = devices.filter((d) => d.id.startsWith("emulator-"));
+  if (emulators.length !== 1) {
     fail(`Start exactly one Android ${form === "tablet" ? "tablet emulator (Pixel Tablet)" : "emulator"}, or pass --device <serial> (a real device too)`);
   }
-  return serials[0];
+  return emulators[0].id;
 }
 
 const device = defaultDevice();

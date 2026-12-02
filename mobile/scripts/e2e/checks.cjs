@@ -69,7 +69,7 @@ function listDevices() {
     for (const list of Object.values(JSON.parse(simctl).devices ?? {})) {
       for (const device of list) {
         if (device.state === "Booted") {
-          devices.push({ platform: "ios", id: device.udid, name: device.name, formFactor: iosFormFactor(device) });
+          devices.push({ platform: "ios", id: device.udid, name: device.name, model: device.deviceTypeIdentifier ?? "", formFactor: iosFormFactor(device) });
         }
       }
     }
@@ -83,7 +83,7 @@ function listDevices() {
           tryRun("adb", ["-s", id, "shell", "wm", "size"]),
           tryRun("adb", ["-s", id, "shell", "wm", "density"]),
         );
-        devices.push({ platform: "android", id, name: id, formFactor });
+        devices.push({ platform: "android", id, name: id, model: "", formFactor });
       }
     }
   }
@@ -121,4 +121,4 @@ function isAppInstalled(device) {
   return { ok: false, message: `The app is not installed on ${device.name}: ${build}` };
 }
 
-module.exports = { APP_ID, androidFormFactor, iosFormFactor, isLocalApiUrl, findMaestro, listDevices, pickDevice, isAppInstalled };
+module.exports = { APP_ID, TABLET_MIN_DP, androidFormFactor, iosFormFactor, isLocalApiUrl, findMaestro, listDevices, pickDevice, isAppInstalled };

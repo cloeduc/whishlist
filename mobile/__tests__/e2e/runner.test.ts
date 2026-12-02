@@ -2,7 +2,8 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { androidFormFactor, iosFormFactor, isLocalApiUrl, pickDevice } from "../../scripts/e2e/checks.cjs";
+import { androidFormFactor, iosFormFactor, isLocalApiUrl, pickDevice, TABLET_MIN_DP } from "../../scripts/e2e/checks.cjs";
+import { TABLET_MIN_WIDTH } from "@/layout/layout";
 import { maestroTagArgs, parseFlowHeader, resolveFlowPaths, skipReason, skippedOn } from "../../scripts/e2e/flows.cjs";
 import { capturesByFlow, exitCode, formatStamp, formatSummary, parseJunit, withMissing } from "../../scripts/e2e/junit.cjs";
 import { resolveLang } from "../../scripts/e2e/locale.cjs";
@@ -314,4 +315,8 @@ describe("isLocalApiUrl", () => {
       expect(isLocalApiUrl(url)).toBe(false);
     }
   });
+});
+
+test("the e2e command sees a tablet from the same width as the app's layout (029)", () => {
+  expect(TABLET_MIN_DP).toBe(TABLET_MIN_WIDTH);
 });

@@ -11,14 +11,12 @@ import { setTransport, stopSync } from "@/offline/sync";
 
 import { fakeFetch, json } from "../helpers/fetch";
 import { freshDb } from "../helpers/memory-db";
+import { LANDSCAPE, PORTRAIT, setWindow } from "../helpers/window";
 
 // Side by side on a tablet in landscape (029, US3): the list's layout with a fake router whose Stack
 // draws the screen of `mockRoute`.
-const PORTRAIT = { width: 834, height: 1194, fontScale: 1 };
-const LANDSCAPE = { width: 1194, height: 834, fontScale: 1 };
-let mockWindow = LANDSCAPE;
 let mockRoute: { segments: string[]; itemId?: string } = { segments: ["(app)", "lists", "[listId]"] };
-jest.mock("@/layout/useLayout", () => ({ useLayout: () => jest.requireActual("@/layout/layout").layoutFor(mockWindow) }));
+jest.mock("@/layout/useLayout", () => require("../helpers/window").layoutMock);
 jest.mock("expo-router", () => {
   const Stack = () => {
     const rest = mockRoute.segments.slice(mockRoute.segments.indexOf("[listId]") + 1);
@@ -86,7 +84,7 @@ const INDEX = { segments: ["(app)", "lists", "[listId]"] };
 const ITEM_A = { segments: ["(app)", "lists", "[listId]", "items", "[itemId]"], itemId: "a" };
 
 beforeEach(async () => {
-  mockWindow = LANDSCAPE;
+  setWindow(LANDSCAPE);
   mockRoute = INDEX;
   for (const fn of [router.push, router.replace, router.back]) jest.mocked(fn).mockClear();
   await freshDb();
@@ -118,11 +116,11 @@ function editButton(id: string) {
 
 describe("detailRoute", () => {
   test("the Ideas tab and an idea's screens get the pane, the other tabs do not", () => {
-    expect(detailRoute(["(app)", "lists", "[listId]"], undefined)).toEqual({ showPane: true, activeId: null });
-    expect(detailRoute(["(app)", "lists", "[listId]", "index"], undefined)).toEqual({ showPane: true, activeId: null });
-    expect(detailRoute(["(app)", "lists", "[listId]", "items", "[itemId]"], "a")).toEqual({ showPane: true, activeId: "a" });
-    expect(detailRoute(["(app)", "lists", "[listId]", "items", "transfer"], "a")).toEqual({ showPane: true, activeId: "a" });
-    expect(detailRoute(["(app)", "lists", "[listId]", "items", "new"], undefined)).toEqual({ showPane: true, activeId: "new" });
+    expect(detailRoute(["(app)", "lists", "[listId]"], undefined)).toEqual({ showPane: true, onIndex: true, activeId: null });
+    expect(detailRoute(["(app)", "lists", "[listId]", "index"], undefined)).toEqual({ showPane: true, onIndex: true, activeId: null });
+    expect(detailRoute(["(app)", "lists", "[listId]", "items", "[itemId]"], "a")).toEqual({ showPane: true, onIndex: false, activeId: "a" });
+    expect(detailRoute(["(app)", "lists", "[listId]", "items", "transfer"], "a")).toEqual({ showPane: true, onIndex: false, activeId: "a" });
+    expect(detailRoute(["(app)", "lists", "[listId]", "items", "new"], undefined)).toEqual({ showPane: true, onIndex: false, activeId: "new" });
     for (const tab of ["archives", "reservations", "share", "settings"]) {
       expect(detailRoute(["(app)", "lists", "[listId]", tab], undefined).showPane).toBe(false);
     }
@@ -185,6 +183,10 @@ test("saving an idea goes back to the empty right side and the pane shows the ne
   await fireEvent.press(screen.getByTestId("item-form.submit"));
   await waitFor(() => expect(router.back).toHaveBeenCalled());
   await waitFor(() => expect(screen.getByTestId("list.item-a")).toHaveTextContent(/Puzzle/));
+  // Back on the Ideas tab: the right side waits for an idea again.
+  mockRoute = INDEX;
+  await screen.rerender(<ListLayout />);
+  expect(await screen.findByTestId("list.detail-empty")).toBeOnTheScreen();
 });
 
 test("turning to portrait keeps the open idea full screen with its input, without the pane", async () => {
@@ -193,19 +195,19 @@ test("turning to portrait keeps the open idea full screen with its input, withou
   await showIdeas();
   const name = await screen.findByLabelText("Nom du cadeau");
   await fireEvent.changeText(name, "Idée a bis");
-  mockWindow = PORTRAIT;
+  setWindow(PORTRAIT);
   await screen.rerender(<ListLayout />);
   expect(screen.queryByTestId("split.pane")).toBeNull();
   expect(screen.getByLabelText("Nom du cadeau")).toBe(name);
   expect(screen.getByLabelText("Nom du cadeau").props.value).toBe("Idée a bis");
-  mockWindow = LANDSCAPE;
+  setWindow(LANDSCAPE);
   await screen.rerender(<ListLayout />);
   expect(screen.getByTestId("split.pane")).toBeOnTheScreen();
   expect(screen.getByLabelText("Nom du cadeau").props.value).toBe("Idée a bis");
 });
 
 test("in portrait the Ideas tab is the full list, as on a phone", async () => {
-  mockWindow = PORTRAIT;
+  setWindow(PORTRAIT);
   await render(<ListLayout />);
   expect(await screen.findByTestId("list.screen")).toBeOnTheScreen();
   expect(screen.queryByTestId("split.pane")).toBeNull();
@@ -219,4 +221,107 @@ test("the other tabs keep the whole width, without the pane", async () => {
   await render(<ListLayout />);
   expect(await screen.findByTestId("list.screen")).toBeOnTheScreen();
   expect(screen.queryByTestId("split.pane")).toBeNull();
+});
+
+test("a rotation on the Ideas tab keeps the same list: an open category stays open (review, FR-004)", async () => {
+  setWindow(PORTRAIT);
+  await render(<ListLayout />);
+  await screen.findByTestId("list.screen");
+  if (!screen.queryByTestId("list.item-a")) await fireEvent.press(screen.getByTestId("list.category-t"));
+  const card = await screen.findByTestId("list.item-a");
+  setWindow(LANDSCAPE);
+  await screen.rerender(<ListLayout />);
+  expect(screen.getByTestId("split.pane")).toBeOnTheScreen();
+  expect(screen.getByTestId("list.item-a")).toBe(card);
+  setWindow(PORTRAIT);
+  await screen.rerender(<ListLayout />);
+  expect(screen.getByTestId("list.item-a")).toBe(card);
+  expect(screen.queryByTestId("split.pane")).toBeNull();
+});
+
+test("a list that no longer exists gets no pane nor « Ajouter une idée », only its message (review)", async () => {
+  await freshDb();
+  resetStore();
+  fakeFetch({ ...ROUTES, "GET /lists/w": () => json(404, { error: "not_found" }) });
+  await render(<ListLayout />);
+  expect(await screen.findByText("Cette liste n'existe plus, ou vous n'en êtes plus membre.")).toBeOnTheScreen();
+  expect(screen.queryByTestId("split.pane")).toBeNull();
+  expect(screen.queryByTestId("list.detail-empty-add")).toBeNull();
+});
+
+test("an idea opened by a link in landscape shows the list on the left and the idea on the right", async () => {
+  mockRoute = ITEM_A;
+  await render(<ListLayout />);
+  await showIdeas();
+  expect(await screen.findByTestId("item-form.screen")).toBeOnTheScreen();
+  expect(screen.getByTestId("split.detail")).toBeOnTheScreen();
+  expect(screen.getByTestId("list.item-a-active")).toBeOnTheScreen();
+});
+
+test("« Nouvelle idée » opens on the right, next to the list", async () => {
+  mockRoute = { segments: ["(app)", "lists", "[listId]", "items", "new"] };
+  await render(<ListLayout />);
+  await showIdeas();
+  expect(await screen.findByTestId("item-form.screen")).toBeOnTheScreen();
+  expect(screen.getByTestId("split.pane")).toBeOnTheScreen();
+});
+
+test("deleting the open idea goes back and the card leaves the pane at once (FR-017)", async () => {
+  let current = list;
+  fakeFetch({
+    ...ROUTES,
+    "GET /lists/w": () => json(200, current),
+    "DELETE /lists/w/items/a": () => {
+      current = { ...list, items: [item("b")] };
+      return new Response(null, { status: 204 });
+    },
+  });
+  mockRoute = ITEM_A;
+  await render(<ListLayout />);
+  await showIdeas();
+  await fireEvent.press(await screen.findByTestId("item-form.delete"));
+  await fireEvent.press(screen.getByTestId("item-form.delete-confirm"));
+  expect(router.back).toHaveBeenCalled();
+  await waitFor(() => expect(screen.queryByTestId("list.item-a")).toBeNull());
+  expect(screen.getByTestId("list.item-b")).toBeOnTheScreen();
+});
+
+test("archiving the open idea from its card takes it out of the pane (FR-017)", async () => {
+  let current = list;
+  fakeFetch({
+    ...ROUTES,
+    "GET /lists/w": () => json(200, current),
+    "PATCH /lists/w/items/a": () => {
+      current = { ...list, items: [{ ...item("a"), archived: true }, item("b")] };
+      return json(200, current.items[0]);
+    },
+  });
+  mockRoute = ITEM_A;
+  await render(<ListLayout />);
+  await showIdeas();
+  const card = screen.getByTestId("list.item-a");
+  const archive = screen.getAllByTestId("item-card.archive").find((button) => {
+    for (let node = button.parent; node; node = node.parent) if (node === card) return true;
+    return false;
+  })!;
+  await fireEvent.press(archive);
+  await waitFor(() => expect(screen.queryByTestId("list.item-a")).toBeNull());
+});
+
+test("« Transférer » opens the transfer on the right, the list staying on the left", async () => {
+  mockRoute = ITEM_A;
+  await render(<ListLayout />);
+  await showIdeas();
+  await fireEvent.press(await screen.findByTestId("item-form.transfer"));
+  expect(router.push).toHaveBeenCalledWith({ pathname: "/lists/[listId]/items/transfer", params: { listId: "w", itemId: "a" } });
+  expect(detailRoute(["(app)", "lists", "[listId]", "items", "transfer"], "a").showPane).toBe(true);
+});
+
+test("an idea deleted elsewhere while open shows the usual message on the right, the list on the left", async () => {
+  await putSnapshot("list:w", { ...list, items: [item("b")] });
+  fakeFetch({ ...ROUTES, "GET /lists/w": () => json(200, { ...list, items: [item("b")] }) });
+  mockRoute = ITEM_A;
+  await render(<ListLayout />);
+  expect(await screen.findByText("Cette idée n'existe pas.")).toBeOnTheScreen();
+  expect(screen.getByTestId("split.pane")).toBeOnTheScreen();
 });
