@@ -67,6 +67,8 @@ Config native : `npx --prefix mobile expo config --type introspect` montre `UISu
 5. Barre ouverte en portrait, tourner en paysage : la barre est posée, même liste affichée.
 6. Ouvrir une idée, modifier le titre sans enregistrer, rouvrir la barre et toucher une autre liste : « Abandonner les modifications ? ».
 7. « Créer une liste » : le formulaire dans la zone principale ; après création, la liste est dans la barre, choisie.
+7a. Liste choisie qui disparaît (FR-025) : ne plus suivre « Les idées de Sam » depuis son écran, puis, sur le site, supprimer une liste créée à l'étape 7 pendant qu'elle est affichée sur l'iPad et tirer pour rafraîchir. Chaque fois, l'entrée quitte la barre et la zone principale passe à la liste suivante.
+7b. Lien reçu (scénario 9) : depuis Notes ou Safari, ouvrir le lien d'une liste puis celui d'une idée (`ohyoushouldnt://lists/demo-list`, puis une idée de cette liste) : la liste ou l'idée s'ouvre dans la zone principale, son entrée en surbrillance dans la barre.
 8. Quitter l'app sur la liste suivie, la relancer : la liste suivie s'affiche. Se déconnecter, se connecter avec `camille@example.test` : sa première liste, pas celle d'Alex.
 9. Mode avion : la barre montre les listes connues.
 10. Split View, l'app au tiers : mise en page téléphone, accueil habituel, sans barre.
@@ -80,7 +82,7 @@ Config native : `npx --prefix mobile expo config --type introspect` montre `UISu
 2. iPad, « Mes réservations » dans la barre : les mêmes réservations, dans le même ordre, avec prix, type, « Offert en tant que… », cadeau commun avec la part et le reste (SC-009).
 3. Toucher une réservation simple : la liste invitée s'ouvre, défile jusqu'à la carte et la met en évidence ; toucher une participation à un cadeau commun : l'écran du cadeau.
 4. iPhone : Compte → section « Mes réservations » en bas, même contenu.
-5. Mode avion, rouvrir « Mes réservations » : la dernière liste connue, avec la bannière hors-ligne. Compte sans réservation (`sam@example.test` si la démo n'en a pas pour lui) : l'état vide du site.
+5. Mode avion, rouvrir « Mes réservations » : la dernière liste connue, avec la bannière hors-ligne. Avec `camille@example.test`, qui n'a rien réservé avec son compte dans la démo : l'état vide du site.
 
 ```sh
 npm test                                   # dont tests/domain/my-reservations.test.ts et api-contract.test.ts

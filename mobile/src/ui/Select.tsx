@@ -79,7 +79,7 @@ export function Select({
           accessibilityRole="button"
           accessibilityLabel={label}
           onPress={() => setOpen(false)}
-          style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.35)" }}
+          style={{ flex: 1, backgroundColor: tokens.scrim }}
         />
         <View
           style={{

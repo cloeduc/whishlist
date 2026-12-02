@@ -8,7 +8,8 @@ import { groupGiftSummaryText } from "../../../../src/site/group-gift-text";
 import type { Schemas } from "@/api/client";
 import { currentLocale, intlLocale } from "@/i18n";
 import { useServerAction } from "@/features/errors";
-import { ActiveMarker, activeCardStyle, useOpenDetail, useSplitSelection } from "@/features/lists/SplitSelection";
+import { TestMarker } from "@/ui/TestMarker";
+import { activeCardStyle, useOpenDetail, useSplitSelection } from "@/features/lists/SplitSelection";
 import { useOnline } from "@/network";
 import { tokens } from "@/theme/tokens";
 import { Alert } from "@/ui/Alert";
@@ -68,7 +69,7 @@ export function GuestItemCard({
 
   return (
     <Card testID={`guest.item-${index}`} style={active ? activeCardStyle : undefined}>
-      {active ? <ActiveMarker testID={`guest.item-${index}-active`} /> : null}
+      {active ? <TestMarker testID={`guest.item-${index}-active`} /> : null}
       <CardHeader
         action={
           item.priceLabel ? (

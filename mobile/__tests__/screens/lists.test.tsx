@@ -9,7 +9,8 @@ import { getMeta, setMeta } from "@/offline/snapshot";
 
 import { fakeFetch, json, me } from "../helpers/fetch";
 import { freshDb } from "../helpers/memory-db";
-import { setWindow } from "../helpers/window";
+import { followedList } from "../helpers/subscription";
+import { LANDSCAPE, PHONE, setWindow } from "../helpers/window";
 
 jest.mock("expo-router", () => {
   const { View } = require("react-native");
@@ -50,30 +51,14 @@ test("address confirmed: no reminder, « Créer une liste » works", async () =>
 });
 
 describe("on a tablet (029)", () => {
-  afterEach(() => setWindow({ width: 390, height: 844 }));
+  afterEach(() => setWindow(PHONE));
 
   const lists = ["a", "b"].map((id) => ({ id, title: `Liste ${id}`, subtitle: null, coverImageUrl: null, theme: {}, role: "owner" }));
-  const subscriptions = [
-    {
-      id: "s1",
-      readToken: "rt-s1",
-      title: "Liste suivie",
-      subtitle: null,
-      coverImageUrl: null,
-      theme: {},
-      itemCount: 1,
-      readUrl: "https://ohyoushouldnt.example.test/l/rt-s1",
-      subscribedAt: "2026-11-02T10:00:00.000Z",
-      locked: false,
-      customTitle: null,
-      customOwnerName: null,
-      ownerName: "Camille",
-    },
-  ];
+  const subscriptions = [followedList("s1")];
 
   /** Where the home screen sent the person, or `null` if it stayed. */
   async function homeOn(body: object, lastRoute?: string): Promise<string | null> {
-    setWindow({ width: 1194, height: 834 });
+    setWindow(LANDSCAPE);
     await signedInAs(me);
     if (lastRoute) await setMeta("lastListRoute", lastRoute);
     fakeFetch({ "GET /lists": () => json(200, body) });
@@ -112,7 +97,7 @@ describe("on a tablet (029)", () => {
   });
 
   test("with no list, the empty state keeps a reading width instead of spanning the screen", async () => {
-    setWindow({ width: 1194, height: 834 });
+    setWindow(LANDSCAPE);
     await signedInAs(me);
     await render(<MyLists />);
     const empty = await screen.findByTestId("lists.empty");

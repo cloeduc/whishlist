@@ -1,17 +1,17 @@
 import { router, useGlobalSearchParams, useSegments, type Href } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { ScrollView, View } from "react-native";
 
 import { followedDisplay } from "../../../../src/domain/followed-display";
 import { useMyLists } from "@/data/store";
 import { useEmailUnverified } from "@/features/account/VerificationBanner";
+import { useDiscardConfirm } from "@/features/lists/useDiscardConfirm";
 import { entryRoute, sidebarSelection } from "@/layout/sidebar";
 import { setMeta } from "@/offline/snapshot";
 import { tokens } from "@/theme/tokens";
 import { Badge } from "@/ui/Badge";
 import { BrandHeader } from "@/ui/BrandHeader";
-import { ConfirmDialog } from "@/ui/ConfirmDialog";
 import { ListCover } from "@/ui/ListCover";
 import { PendingBadge } from "@/ui/PendingBadge";
 import { useSidebar } from "@/ui/SidebarShell";
@@ -20,6 +20,22 @@ import { Text } from "@/ui/Text";
 
 /** `meta` key of the last list or followed list shown on a tablet. */
 export const LAST_LIST_ROUTE = "lastListRoute";
+
+/**
+ * Keeps the last list or followed list shown, which the home screen opens next time on a tablet (FR-024).
+ * Rendered by the root layout for a signed-in person, so it writes even while the sidebar is folded or
+ * closed, and on phones too; signing out clears the account's `meta`.
+ */
+export function RememberLastList() {
+  const { subscriptions } = useMyLists();
+  const segments = useSegments();
+  const params = useGlobalSearchParams<{ listId?: string; readToken?: string }>();
+  const lastRoute = entryRoute(sidebarSelection(segments, params, subscriptions));
+  useEffect(() => {
+    if (lastRoute) void setMeta(LAST_LIST_ROUTE, lastRoute);
+  }, [lastRoute]);
+  return null;
+}
 
 /**
  * Content of the sidebar on tablets (029, US5, research R15): one's lists and followed lists from the same
@@ -33,14 +49,8 @@ export function Sidebar() {
   const segments = useSegments();
   const params = useGlobalSearchParams<{ listId?: string; readToken?: string }>();
   const selected = sidebarSelection(segments, params, subscriptions);
-  // The home screen opens on it next time (FR-024); signing out clears the account's `meta`.
-  const lastRoute = entryRoute(selected);
-  useEffect(() => {
-    if (lastRoute) void setMeta(LAST_LIST_ROUTE, lastRoute);
-  }, [lastRoute]);
   const { close, isMainDirty } = useSidebar();
-  const pending = useRef<(() => void) | null>(null);
-  const [asking, setAsking] = useState(false);
+  const { ask, dialog } = useDiscardConfirm();
 
   const show = (href: Href) => {
     const leave = () => {
@@ -52,8 +62,7 @@ export function Sidebar() {
       leave();
       return;
     }
-    pending.current = leave;
-    setAsking(true);
+    ask(leave);
   };
   const open = (href: Href) => {
     close();
@@ -108,24 +117,7 @@ export function Sidebar() {
         <SidebarItem testID="sidebar.new-list" title={t("home:mine.newList")} disabled={unverified} onPress={() => open("/lists/new")} />
         <SidebarItem testID="sidebar.follow" title={t("mobile:shared.followButton")} onPress={() => open("/shared/follow")} />
       </View>
-      <ConfirmDialog
-        visible={asking}
-        title={t("mobile:split.discardTitle")}
-        body={t("mobile:split.discardBody")}
-        confirmLabel={t("mobile:split.discardConfirm")}
-        keepLabel={t("mobile:split.discardKeep")}
-        testID="split.discard-confirm"
-        onKeep={() => {
-          pending.current = null;
-          setAsking(false);
-        }}
-        onConfirm={() => {
-          const leave = pending.current;
-          pending.current = null;
-          setAsking(false);
-          leave?.();
-        }}
-      />
+      {dialog}
     </View>
   );
 }

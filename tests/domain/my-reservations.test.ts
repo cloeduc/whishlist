@@ -13,6 +13,7 @@ import { apiDocWithSecondList, ctx, withStore } from "./helpers/api-fixtures";
  */
 function doc(): Database {
   const data = apiDocWithSecondList();
+  let day = 0;
   const reservation = (id: string, wishlistId: string, itemId: string, userId: string | null, extra = {}) => ({
     id,
     wishlistId,
@@ -20,7 +21,7 @@ function doc(): Database {
     fromName: userId === "alex" ? "Alex" : "Sam",
     note: null,
     userId,
-    createdAt: `2026-02-0${data.reservations.length + 1}T10:00:00.000Z`,
+    createdAt: `2026-02-0${++day}T10:00:00.000Z`,
     groupGiftId: null,
     amountCents: null,
     ...extra,
@@ -48,7 +49,7 @@ test("« Mes réservations » needs an active account", async () => {
   });
 });
 
-test("only the account's own reservations, in the site's order, with the idea to open", async () => {
+test("only the account's own reservations, newest first as on the site, with the idea to open", async () => {
   await withStore(doc(), async () => {
     const result = await listMyReservations(ctx(await user("alex")));
     assert.ok(result.ok);
@@ -60,8 +61,8 @@ test("only the account's own reservations, in the site's order, with the idea to
     assert.deepEqual(
       result.reservations.map((row) => [row.reservationId, row.itemId, row.listReadToken]),
       [
-        ["r-book", "camille-book", "rt-camille-1234"],
         ["r-bike-alex", "camille-bike", "rt-camille-1234"],
+        ["r-book", "camille-book", "rt-camille-1234"],
       ],
     );
   });
@@ -89,8 +90,9 @@ test("prices follow the language of the request", async () => {
     const en = await listMyReservations({ ...ctx(alex), locale: "en" });
     assert.ok(fr.ok && en.ok);
     if (!fr.ok || !en.ok) return;
-    assert.match(fr.reservations[1]!.priceLabel ?? "", /100,00\s€/);
-    assert.match(en.reservations[1]!.priceLabel ?? "", /€100\.00/);
+    const bike = (rows: typeof fr.reservations) => rows.find((row) => row.reservationId === "r-bike-alex")?.priceLabel ?? "";
+    assert.match(bike(fr.reservations), /100,00\s€/);
+    assert.match(bike(en.reservations), /€100\.00/);
   });
 });
 
@@ -101,13 +103,18 @@ test("a row whose list is gone gives an empty read token: the app opens nothing"
   assert.ok(listMyOffers(data, "alex").every((row) => row.listReadToken === ""));
 });
 
-test("an owner in surprise mode sees only their own reservations, never those made on their list (020)", async () => {
+test("surprise mode changes nothing to one's own reservations; those made on one's list never show (020)", async () => {
   const data = doc();
-  data.memberships.find((entry) => entry.userId === "alex")!.surpriseMode = true;
+  data.memberships.find((entry) => entry.wishlistId === "w" && entry.userId === "alex")!.surpriseMode = true;
+  // Alex reserved an idea of a list where Alex is in surprise mode: it is still Alex's reservation.
+  data.reservations.push({ ...data.reservations.find((row) => row.id === "r-book")!, id: "r-own", wishlistId: "w", itemId: "gift2", createdAt: "2026-02-09T10:00:00.000Z" });
   await withStore(data, async () => {
     const result = await listMyReservations(ctx(await user("alex")));
     assert.ok(result.ok);
     if (!result.ok) return;
-    assert.equal(result.reservations.some((row) => row.reservationId === "r-camille" || row.reservationId === "r-taken"), false);
+    const ids = result.reservations.map((row) => row.reservationId);
+    assert.deepEqual(ids, ["r-own", "r-bike-alex", "r-book"]);
+    // Camille's and a guest's reservations on Alex's list are not Alex's.
+    assert.equal(ids.includes("r-camille") || ids.includes("r-taken"), false);
   });
 });

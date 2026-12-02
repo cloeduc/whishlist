@@ -2,13 +2,17 @@ import { router, type Href } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
-import { formatPrice } from "../../../../src/domain/price";
+import { myGiftShareText } from "../../../../src/site/group-gift-text";
+import type { ApiError } from "@/api/client";
 import type { MyReservation } from "@/data/reservations";
+import { errorText } from "@/features/errors";
 import { currentLocale, intlLocale } from "@/i18n";
 import { tokens } from "@/theme/tokens";
+import { Alert } from "@/ui/Alert";
 import { Badge } from "@/ui/Badge";
 import { Card } from "@/ui/Card";
 import { Empty } from "@/ui/Empty";
+import { LiveGiftMark } from "@/ui/LiveGiftMark";
 import { Text } from "@/ui/Text";
 
 /** Where a reservation opens (FR-029): its group gift, else its idea in the list; nothing if the list is gone. */
@@ -20,22 +24,31 @@ export function reservationTarget(row: MyReservation): Href | null {
 
 /**
  * « Mes réservations » of the site's account page (029, US6): one card per reservation, with the same
- * information and texts. `rows` is `null` when nothing is known yet and the device is offline.
+ * information and texts. `rows` is `null` while loading, or when nothing is kept and the server cannot be
+ * read: then the server's refusal (`error`), or the offline message when the network is lost.
  */
-export function MyReservations({ rows }: { rows: MyReservation[] | null }) {
+export function MyReservations({ rows, loaded, error }: { rows: MyReservation[] | null; loaded: boolean; error: ApiError | null }) {
   const { t } = useTranslation(["auth", "mobile"]);
+  const refused = error ? (
+    <Alert testID="reservations.error" variant="destructive">
+      {errorText(error)}
+    </Alert>
+  ) : null;
   if (rows === null) {
+    if (!loaded) return <LiveGiftMark size={40} />;
+    if (refused) return refused;
     return (
       <Text testID="reservations.offline" color={tokens.colors.mutedForeground}>
         {t("mobile:reservations.offline")}
       </Text>
     );
   }
-  if (rows.length === 0) {
-    return <Empty testID="reservations.empty" title={t("auth:account.offersEmpty")} description={t("auth:account.offersEmptyHint")} />;
-  }
   return (
     <View style={{ gap: tokens.space[3] }}>
+      {refused}
+      {rows.length === 0 ? (
+        <Empty testID="reservations.empty" title={t("auth:account.offersEmpty")} description={t("auth:account.offersEmptyHint")} />
+      ) : null}
       {rows.map((row) => (
         <ReservationCard key={row.reservationId} row={row} />
       ))}
@@ -48,18 +61,7 @@ function ReservationCard({ row }: { row: MyReservation }) {
   const locale = intlLocale(currentLocale());
   const target = reservationTarget(row);
   const gift = row.groupGift;
-  const giftLine = gift
-    ? [
-        gift.amountCents !== null ? t("account.offersAmount", { amount: formatPrice(gift.amountCents, locale) }) : null,
-        gift.remainingCents === null
-          ? null
-          : gift.remainingCents > 0
-            ? t("account.offersRemaining", { amount: formatPrice(gift.remainingCents, locale) })
-            : t("account.offersGoalReached"),
-      ]
-        .filter(Boolean)
-        .join(" · ")
-    : "";
+  const giftLine = gift ? myGiftShareText(t, gift, locale) : "";
   return (
     <Card
       testID={`reservations.item-${row.reservationId}`}

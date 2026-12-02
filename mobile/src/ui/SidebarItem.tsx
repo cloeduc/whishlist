@@ -3,6 +3,7 @@ import { Pressable, View } from "react-native";
 
 import { tokens } from "@/theme/tokens";
 
+import { TestMarker } from "./TestMarker";
 import { Text } from "./Text";
 
 /**
@@ -40,7 +41,7 @@ export function SidebarItem({
         flexDirection: "row",
         alignItems: "center",
         gap: tokens.space[3],
-        minHeight: 44,
+        minHeight: tokens.touchTarget,
         paddingHorizontal: tokens.space[3],
         paddingVertical: tokens.space[2],
         borderRadius: tokens.radius,
@@ -50,9 +51,7 @@ export function SidebarItem({
         opacity: disabled ? 0.5 : 1,
       })}
     >
-      {active ? (
-        <View testID={`${testID}-active`} pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
-      ) : null}
+      {active ? <TestMarker testID={`${testID}-active`} /> : null}
       {media}
       <View style={{ flex: 1, gap: tokens.space[1] }}>
         <Text weight={active ? "heading" : undefined} numberOfLines={2}>

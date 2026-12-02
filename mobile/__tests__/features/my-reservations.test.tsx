@@ -108,14 +108,37 @@ test("offline with nothing kept: a message instead of the list", async () => {
   expect(await screen.findByTestId("reservations.offline")).toHaveTextContent(i18n.t("mobile:reservations.offline"));
 });
 
-test("on a phone the account has the section, as on the site; on a tablet it is in the sidebar instead (FR-028)", async () => {
+test("on a phone the account has the section, as on the site (FR-028)", async () => {
   setWindow(PHONE);
   fakeFetch({ "GET /me/reservations": () => json(200, { reservations: [book] }) });
-  const view = await render(<Account />);
-  expect(await screen.findByTestId("account.reservations")).toBeOnTheScreen();
-  view.unmount();
-  setWindow(PORTRAIT);
+  await render(<Account />);
+  await fireEvent.press(await screen.findByTestId("account.reservations-toggle"));
+  expect(await screen.findByTestId("reservations.item-r-book")).toBeOnTheScreen();
+});
+
+test("on a tablet the account has no such section: it is in the sidebar (FR-028)", async () => {
   await render(<Account />);
   await screen.findByTestId("account.screen");
   expect(screen.queryByTestId("account.reservations")).toBeNull();
+});
+
+test("online, while the first answer is on its way: loading, not the offline message (scenario 5)", async () => {
+  fakeFetch({ "GET /me/reservations": () => new Promise<Response>(() => undefined) });
+  setWindow(PHONE);
+  await render(<Account />);
+  await fireEvent.press(await screen.findByTestId("account.reservations-toggle"));
+  expect(screen.getByRole("progressbar")).toBeOnTheScreen();
+  expect(screen.queryByTestId("reservations.offline")).toBeNull();
+});
+
+test("online, the server refuses: its message, not the offline one; a list kept on the device stays under it", async () => {
+  fakeFetch({ "GET /me/reservations": () => json(500, { error: { code: "serverError", message: "boom" } }) });
+  await render(<Reservations />);
+  expect(await screen.findByTestId("reservations.error")).toHaveTextContent(i18n.t("errors:serverError"));
+  expect(screen.queryByTestId("reservations.offline")).toBeNull();
+  screen.unmount();
+  await putSnapshot("me/reservations", [book], "2026-02-01T10:00:00.000Z");
+  await render(<Reservations />);
+  expect(await screen.findByTestId("reservations.error")).toBeOnTheScreen();
+  expect(screen.getByTestId("reservations.item-r-book")).toBeOnTheScreen();
 });

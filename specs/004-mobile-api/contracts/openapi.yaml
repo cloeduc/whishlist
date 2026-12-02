@@ -50,12 +50,12 @@ info:
       Avec `groupGifts=true`, chaque idée porte `groupGift` (résumé, visible de tous tant qu'il est ouvert).
       `PublicList.claimKey` : clé où ranger les claims de la liste, sans son lien. `POST …/reservations`
       accepte `mode` (`single` par défaut, `group`) et `amountCents`, et rend `claimKey` et `groupGiftToken`.
-    - 1.12.0 : « Mes réservations » dans l'app (feature 029). `GET /me/reservations` rend les réservations
-      faites avec le compte, sur toutes les listes, comme la page compte du site.
       Routes `/public/group-gifts/{token}` : lire le cadeau, le déverrouiller, participer, changer son
       montant, se retirer, le déclarer complet ou le rouvrir, et le fil des participants avec un compte
       (`GroupGift.thread`, `POST`/`DELETE …/messages`). Elles ne donnent jamais le lien de la liste.
       L'export du compte gagne `myReservations[].groupGift` et `groupGiftMessages`.
+    - 1.12.0 : « Mes réservations » dans l'app (feature 029). `GET /me/reservations` rend les réservations
+      faites avec le compte, sur toutes les listes, comme la page compte du site.
 
     Preuves à garder côté client :
     - `token` (connexion) → `Authorization: Bearer <token>`, 30 jours.

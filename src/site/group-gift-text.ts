@@ -17,3 +17,24 @@ export function groupGiftSummaryText(t: Translate, totals: GroupGiftTotals, pric
   }
   return parts.join(" · ");
 }
+
+/**
+ * « Votre part : 30 € · il reste 20 € » under a group gift of « Mes réservations » (account page, app 029).
+ * `t` is the `auth` namespace; `priceLocale` an Intl locale.
+ */
+export function myGiftShareText(
+  t: Translate,
+  gift: { amountCents: number | null; remainingCents: number | null },
+  priceLocale: string,
+): string {
+  const parts: string[] = [];
+  if (gift.amountCents !== null) parts.push(t("account.offersAmount", { amount: formatPrice(gift.amountCents, priceLocale) }));
+  if (gift.remainingCents !== null) {
+    parts.push(
+      gift.remainingCents > 0
+        ? t("account.offersRemaining", { amount: formatPrice(gift.remainingCents, priceLocale) })
+        : t("account.offersGoalReached"),
+    );
+  }
+  return parts.join(" · ");
+}

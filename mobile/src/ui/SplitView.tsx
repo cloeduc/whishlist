@@ -5,6 +5,8 @@ import { SPLIT_PANE_WIDTH } from "@/layout/layout";
 import { useLayout } from "@/layout/useLayout";
 import { tokens } from "@/theme/tokens";
 
+import { TestMarker } from "./TestMarker";
+
 const PaneHostContext = createContext(false);
 
 /**
@@ -44,7 +46,7 @@ export function SplitView({
       <View style={{ flex: 1, flexDirection: "row" }}>
         <View style={side ? { width: SPLIT_PANE_WIDTH } : paneFull ? { flex: 1 } : { display: "none" }}>
           {pane}
-          {side ? <SideMarker testID="split.pane" /> : null}
+          {side ? <TestMarker testID="split.pane" /> : null}
         </View>
         {side ? (
           <View
@@ -55,14 +57,9 @@ export function SplitView({
         ) : null}
         <View style={paneFull ? { display: "none" } : { flex: 1 }}>
           {children}
-          {side ? <SideMarker testID="split.detail" /> : null}
+          {side ? <TestMarker testID="split.detail" /> : null}
         </View>
       </View>
     </PaneHostContext.Provider>
   );
-}
-
-/** Marker of a side for the e2e flows and tests, over the whole side; it never takes a touch. */
-function SideMarker({ testID }: { testID: string }) {
-  return <View testID={testID} pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />;
 }

@@ -10,7 +10,7 @@ import { SidebarShell, useSidebar } from "@/ui/SidebarShell";
 // iPad 11" in landscape; the shell and `useLayout` read the window through this hook.
 jest.mock("react-native/Libraries/Utilities/useWindowDimensions", () => ({
   __esModule: true,
-  default: () => ({ width: 1194, height: 834, fontScale: 1, scale: 2 }),
+  default: () => ({ ...require("../helpers/window").LANDSCAPE, scale: 2 }),
 }));
 jest.mock("expo-router", () => ({ router: { back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => true) } }));
 jest.mock("react-native-safe-area-context", () => require("react-native-safe-area-context/jest/mock").default);

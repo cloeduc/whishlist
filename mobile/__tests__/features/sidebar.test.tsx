@@ -5,13 +5,14 @@ import { useEffect } from "react";
 import { signIn } from "@/auth/session";
 import { resetStore } from "@/data/store";
 import { SplitSelectionProvider, useSplitSelection } from "@/features/lists/SplitSelection";
-import { Sidebar } from "@/features/sidebar/Sidebar";
+import { RememberLastList, Sidebar } from "@/features/sidebar/Sidebar";
 import { i18n } from "@/i18n";
 import { getMeta, putSnapshot } from "@/offline/snapshot";
 import { SidebarShell } from "@/ui/SidebarShell";
 
 import { fakeFetch, json, me } from "../helpers/fetch";
 import { freshDb } from "../helpers/memory-db";
+import { followedList } from "../helpers/subscription";
 
 /** The route shown in the main area, read by the sidebar to highlight its entry. */
 let mockRoute: { segments: string[]; params: Record<string, string> } = { segments: ["(app)", "lists", "[listId]"], params: { listId: "a" } };
@@ -23,28 +24,12 @@ jest.mock("expo-router", () => ({
 }));
 jest.mock("react-native/Libraries/Utilities/useWindowDimensions", () => ({
   __esModule: true,
-  default: () => ({ width: 1194, height: 834, fontScale: 1, scale: 2 }),
+  default: () => ({ ...require("../helpers/window").LANDSCAPE, scale: 2 }),
 }));
 jest.mock("react-native-safe-area-context", () => require("react-native-safe-area-context/jest/mock").default);
 
 const lists = ["a", "b"].map((id) => ({ id, title: `Liste ${id}`, subtitle: null, coverImageUrl: null, theme: {}, role: "owner" as const }));
-const subscriptions = [
-  {
-    id: "s1",
-    readToken: "rt-s1",
-    title: "Liste de Camille",
-    subtitle: null,
-    coverImageUrl: null,
-    theme: {},
-    itemCount: 1,
-    readUrl: "https://ohyoushouldnt.example.test/l/rt-s1",
-    subscribedAt: "2026-11-02T10:00:00.000Z",
-    locked: false,
-    customTitle: null,
-    customOwnerName: null,
-    ownerName: "Camille",
-  },
-];
+const subscriptions = [followedList("s1", { title: "Liste de Camille" })];
 
 /** A form of the main area with unsaved input, as an idea being edited reports it (029, FR-016). */
 function DirtyForm() {
@@ -83,12 +68,36 @@ test("my lists, then the followed lists with their owner; the list shown is high
   expect(screen.queryByTestId("sidebar.list-b-active")).toBeNull();
 });
 
-test("a list starts the main area afresh on it, in one touch (R15, SC-007); it becomes the home screen's target", async () => {
+test("a list starts the main area afresh on it, in one touch (R15, SC-007)", async () => {
   await renderSidebar();
   await fireEvent.press(screen.getByTestId("sidebar.list-b"));
   expect(router.dismissAll).toHaveBeenCalled();
   expect(router.replace).toHaveBeenCalledWith("/lists/b");
+});
+
+test("a list chosen in the sidebar opened over the screen becomes the home screen's target, though the sidebar closes (FR-024)", async () => {
+  await signIn({ token: "secret-token", expiresAt: "2099-01-01T00:00:00.000Z", user: me });
+  fakeFetch({ "GET /lists": () => json(200, { lists, subscriptions }) });
+  const shell = () => (
+    <SidebarShell mode="collapsed" sidebar={<Sidebar />}>
+      <RememberLastList />
+    </SidebarShell>
+  );
+  const view = await render(shell());
   await waitFor(async () => expect(await getMeta("lastListRoute")).toBe("/lists/a"));
+  await fireEvent.press(screen.getByTestId("sidebar.open"));
+  await fireEvent.press(await screen.findByTestId("sidebar.list-b"));
+  expect(screen.queryByTestId("sidebar")).toBeNull();
+  mockRoute = { segments: ["(app)", "lists", "[listId]"], params: { listId: "b" } };
+  await view.rerender(shell());
+  await waitFor(async () => expect(await getMeta("lastListRoute")).toBe("/lists/b"));
+  // A followed list too; another screen (the account) keeps the last list.
+  mockRoute = { segments: ["guest", "[readToken]"], params: { readToken: "rt-s1" } };
+  await view.rerender(shell());
+  await waitFor(async () => expect(await getMeta("lastListRoute")).toBe("/guest/rt-s1"));
+  mockRoute = { segments: ["(app)", "account"], params: {} };
+  await view.rerender(shell());
+  expect(await getMeta("lastListRoute")).toBe("/guest/rt-s1");
 });
 
 test("a followed list opens its guest view and is highlighted there", async () => {

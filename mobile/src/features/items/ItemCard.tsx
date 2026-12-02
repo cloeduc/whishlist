@@ -3,7 +3,8 @@ import { View } from "react-native";
 import { useTranslation } from "react-i18next";
 
 import { patchItem } from "@/data/items";
-import { ActiveMarker, activeCardStyle, useOpenDetail, useSplitSelection } from "@/features/lists/SplitSelection";
+import { TestMarker } from "@/ui/TestMarker";
+import { activeCardStyle, useOpenDetail, useSplitSelection } from "@/features/lists/SplitSelection";
 import type { ViewItem, ViewList } from "@/offline/optimistic";
 import { useTheme } from "@/theme/ListTheme";
 import { tokens } from "@/theme/tokens";
@@ -39,7 +40,7 @@ export function ItemCard({ list, item }: { list: ViewList; item: ViewItem }) {
         // The idea open on the right is framed thicker in the pane (029).
         style={{ backgroundColor: palette.background, padding: tokens.space[3], gap: tokens.space[2], ...(active ? activeCardStyle : null) }}
       >
-        {active ? <ActiveMarker testID={`list.item-${item.id}-active`} /> : null}
+        {active ? <TestMarker testID={`list.item-${item.id}-active`} /> : null}
         <Text>{item.name}</Text>
         {item.description ? (
           <Text size="sm" color={tokens.colors.mutedForeground} numberOfLines={3} testID="item-card.description">

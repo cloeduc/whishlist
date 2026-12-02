@@ -165,10 +165,10 @@ export default function Account() {
 /** « Mes réservations » section of the account, on a phone (029, US6). */
 function AccountReservations() {
   const { t } = useTranslation("auth");
-  const { rows } = useMyReservations();
+  const { rows, loaded, error } = useMyReservations();
   return (
     <CollapsibleCard testID="account.reservations" title={t("account.offers")} description={t("account.offersHint")}>
-      <MyReservations rows={rows} />
+      <MyReservations rows={rows} loaded={loaded} error={error} />
     </CollapsibleCard>
   );
 }

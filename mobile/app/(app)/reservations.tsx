@@ -12,7 +12,7 @@ import { tokens } from "@/theme/tokens";
 /** « Mes réservations » on every list, opened from the sidebar on a tablet (029, US6, FR-027). */
 export default function Reservations() {
   const { t } = useTranslation("auth");
-  const { rows, fetchedAt, loaded, refreshing, refresh } = useMyReservations();
+  const { rows, fetchedAt, loaded, error, refreshing, refresh } = useMyReservations();
   if (!loaded && rows === null) return <LiveGiftMark />;
   return (
     <Screen
@@ -24,7 +24,7 @@ export default function Reservations() {
     >
       <PageTitle title={t("account.offers")} />
       <Text color={tokens.colors.mutedForeground}>{t("account.offersHint")}</Text>
-      <MyReservations rows={rows} />
+      <MyReservations rows={rows} loaded={loaded} error={error} />
     </Screen>
   );
 }

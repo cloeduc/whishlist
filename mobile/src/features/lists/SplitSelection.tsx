@@ -1,12 +1,12 @@
 import { router, type Href } from "expo-router";
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { useTranslation } from "react-i18next";
-import { View, type ViewStyle } from "react-native";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import type { ViewStyle } from "react-native";
 
 import { useLayout } from "@/layout/useLayout";
 import { tokens } from "@/theme/tokens";
-import { ConfirmDialog } from "@/ui/ConfirmDialog";
 import { useSidebar } from "@/ui/SidebarShell";
+
+import { useDiscardConfirm } from "./useDiscardConfirm";
 
 type SplitSelectionValue = {
   /** True when the list and the detail are side by side. */
@@ -25,7 +25,6 @@ const SplitSelectionContext = createContext<SplitSelectionValue>(neutral);
 
 /** Selection shared by the pane and the screen on the right (data-model.md, SplitSelection). */
 export function SplitSelectionProvider({ activeId, children }: { activeId: string | null; children: ReactNode }) {
-  const { t } = useTranslation("mobile");
   const { split } = useLayout();
   // Unsaved input belongs to the idea it was typed for: another idea on the right starts clean.
   const [dirtyId, setDirtyId] = useState<string | null | false>(false);
@@ -37,8 +36,7 @@ export function SplitSelectionProvider({ activeId, children }: { activeId: strin
     setMainDirty(dirty);
     return () => setMainDirty(false);
   }, [dirty, setMainDirty]);
-  const pending = useRef<(() => void) | null>(null);
-  const [asking, setAsking] = useState(false);
+  const { ask, dialog } = useDiscardConfirm();
 
   const select = useCallback(
     (id: string, open: () => void) => {
@@ -47,10 +45,12 @@ export function SplitSelectionProvider({ activeId, children }: { activeId: strin
         open();
         return;
       }
-      pending.current = open;
-      setAsking(true);
+      ask(() => {
+        setDirtyId(false);
+        open();
+      });
     },
-    [activeId, dirty, split],
+    [activeId, dirty, split, ask],
   );
 
   const value = useMemo(() => ({ split, activeId, setDirty, select }), [split, activeId, setDirty, select]);
@@ -58,25 +58,7 @@ export function SplitSelectionProvider({ activeId, children }: { activeId: strin
   return (
     <SplitSelectionContext.Provider value={value}>
       {children}
-      <ConfirmDialog
-        visible={asking}
-        title={t("split.discardTitle")}
-        body={t("split.discardBody")}
-        confirmLabel={t("split.discardConfirm")}
-        keepLabel={t("split.discardKeep")}
-        testID="split.discard-confirm"
-        onKeep={() => {
-          pending.current = null;
-          setAsking(false);
-        }}
-        onConfirm={() => {
-          const open = pending.current;
-          pending.current = null;
-          setAsking(false);
-          setDirtyId(false);
-          open?.();
-        }}
-      />
+      {dialog}
     </SplitSelectionContext.Provider>
   );
 }
@@ -104,8 +86,3 @@ export function useOpenDetail(): (id: string, href: Href) => void {
 
 /** Frame of the card whose idea is open on the right (029). */
 export const activeCardStyle: ViewStyle = { borderWidth: tokens.borderWidth * 2 };
-
-/** Marker for the e2e flows on the card open on the right: it covers the card, so it has a size. */
-export function ActiveMarker({ testID }: { testID: string }) {
-  return <View testID={testID} pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />;
-}

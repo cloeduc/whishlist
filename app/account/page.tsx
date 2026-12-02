@@ -2,7 +2,7 @@ import { listApiKeys } from "../../src/domain/api-keys";
 import { origin } from "../../src/auth/current";
 import { requireUser } from "../../src/auth/guard";
 import { listMyOffers } from "../../src/domain/offrir";
-import { formatPrice } from "../../src/domain/price";
+import { myGiftShareText } from "@/src/site/group-gift-text";
 import { previewAccountDeletion } from "../../src/domain/account";
 import { pendingEmailChange } from "../../src/domain/email-confirmation";
 import {
@@ -192,24 +192,7 @@ export default async function AccountPage({
                     ) : null}
                   </div>
                   {offer.groupGift ? (
-                    <p className="text-sm">
-                      {[
-                        offer.groupGift.amountCents !== null
-                          ? t("account.offersAmount", {
-                              amount: formatPrice(offer.groupGift.amountCents, intlLocale(locale)),
-                            })
-                          : null,
-                        offer.groupGift.remainingCents === null
-                          ? null
-                          : offer.groupGift.remainingCents > 0
-                            ? t("account.offersRemaining", {
-                                amount: formatPrice(offer.groupGift.remainingCents, intlLocale(locale)),
-                              })
-                            : t("account.offersGoalReached"),
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </p>
+                    <p className="text-sm">{myGiftShareText(t, offer.groupGift, intlLocale(locale))}</p>
                   ) : null}
                   {offer.note ? <p className="text-sm text-pretty">{offer.note}</p> : null}
                   {offer.groupGift ? (

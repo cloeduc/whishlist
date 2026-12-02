@@ -9,18 +9,21 @@ const MY_RESERVATIONS = "me/reservations";
 
 /**
  * « Mes réservations » of the account, on every list (029, US6): read from the server, kept on the device
- * and shown from that copy offline. `rows` is `null` until something is known (nothing kept, no network).
+ * and shown from that copy offline. `rows` is `null` until something is known (nothing kept, no network);
+ * `error` is the server's refusal while online (session ended, server error), never a lost network.
  */
 export function useMyReservations(): {
   rows: MyReservation[] | null;
   fetchedAt: string | null;
   loaded: boolean;
+  error: ApiError | null;
   refreshing: boolean;
   refresh: () => Promise<void>;
 } {
   const [rows, setRows] = useState<MyReservation[] | null>(null);
   const [fetchedAt, setFetchedAt] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
+  const [error, setError] = useState<ApiError | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
   const fetchRows = useCallback(async () => {
@@ -30,8 +33,10 @@ export function useMyReservations(): {
       await putSnapshot(MY_RESERVATIONS, body.reservations, at);
       setRows(body.reservations);
       setFetchedAt(at);
-    } catch (error) {
-      if (!(error instanceof NetworkError || error instanceof ApiError)) throw error;
+      setError(null);
+    } catch (failure) {
+      if (failure instanceof ApiError) setError(failure);
+      else if (!(failure instanceof NetworkError)) throw failure;
     }
   }, []);
 
@@ -60,5 +65,5 @@ export function useMyReservations(): {
     }
   }, [fetchRows]);
 
-  return { rows, fetchedAt, loaded, refreshing, refresh };
+  return { rows, fetchedAt, loaded, error, refreshing, refresh };
 }

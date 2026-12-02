@@ -18,7 +18,7 @@ import { tokens } from "@/theme/tokens";
 import { LiveGiftMark } from "@/ui/LiveGiftMark";
 import { UpgradeRequired } from "@/features/account/UpgradeRequired";
 import { UpdatePrompt } from "@/features/update/UpdatePrompt";
-import { Sidebar } from "@/features/sidebar/Sidebar";
+import { RememberLastList, Sidebar } from "@/features/sidebar/Sidebar";
 import { WhatsNew } from "@/features/whats-new/WhatsNew";
 import { SidebarShell } from "@/ui/SidebarShell";
 
@@ -70,6 +70,7 @@ export default function RootLayout() {
           <SidebarShell mode={mode} atRoot={sidebarRoot(segments)} sidebar={<Sidebar />}>
             <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: tokens.colors.background } }} />
           </SidebarShell>
+          {signedIn ? <RememberLastList /> : null}
           {/* Above every screen, including one opened from a link (021, 022); one dialog at a time. */}
           <WhatsNew onShownChange={setWhatsNewPending} />
           <UpdatePrompt paused={whatsNewPending} />
