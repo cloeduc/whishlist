@@ -1,11 +1,12 @@
 import { router, type Href } from "expo-router";
-import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { View, type ViewStyle } from "react-native";
 
 import { useLayout } from "@/layout/useLayout";
 import { tokens } from "@/theme/tokens";
 import { ConfirmDialog } from "@/ui/ConfirmDialog";
+import { useSidebar } from "@/ui/SidebarShell";
 
 type SplitSelectionValue = {
   /** True when the list and the detail are side by side. */
@@ -30,6 +31,12 @@ export function SplitSelectionProvider({ activeId, children }: { activeId: strin
   const [dirtyId, setDirtyId] = useState<string | null | false>(false);
   const dirty = dirtyId !== false && dirtyId === activeId;
   const setDirty = useCallback((next: boolean) => setDirtyId(next ? activeId : false), [activeId]);
+  // The sidebar asks too before leaving unsaved input for another list (029, US5).
+  const { setMainDirty } = useSidebar();
+  useEffect(() => {
+    setMainDirty(dirty);
+    return () => setMainDirty(false);
+  }, [dirty, setMainDirty]);
   const pending = useRef<(() => void) | null>(null);
   const [asking, setAsking] = useState(false);
 

@@ -137,5 +137,9 @@
     "discardBody": "What you typed for this idea won't be saved.",
     "discardConfirm": "Discard",
     "discardKeep": "Keep editing"
+  },
+  "sidebar": {
+    "open": "Show lists",
+    "close": "Hide lists"
   }
 }

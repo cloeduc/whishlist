@@ -1,16 +1,23 @@
-import { render, screen } from "@testing-library/react-native";
+import { render, screen, waitFor } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 
 import MyLists from "../../app/(app)/index";
-import { signIn } from "@/auth/session";
+import { signIn, signOut } from "@/auth/session";
 import { resetStore } from "@/data/store";
 import { i18n } from "@/i18n";
+import { getMeta, setMeta } from "@/offline/snapshot";
 
 import { fakeFetch, json, me } from "../helpers/fetch";
 import { freshDb } from "../helpers/memory-db";
-import { cellWidths, setWindow } from "../helpers/window";
+import { setWindow } from "../helpers/window";
 
-jest.mock("expo-router", () => ({ router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => true } }));
+jest.mock("expo-router", () => {
+  const { View } = require("react-native");
+  return {
+    router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => true },
+    Redirect: ({ href }: { href: string }) => <View testID="redirect" accessibilityLabel={href} />,
+  };
+});
 jest.mock("react-native-safe-area-context", () => require("react-native-safe-area-context/jest/mock").default);
 
 jest.mock("@/layout/useLayout", () => require("../helpers/window").layoutMock);
@@ -45,55 +52,63 @@ test("address confirmed: no reminder, « Créer une liste » works", async () =>
 describe("on a tablet (029)", () => {
   afterEach(() => setWindow({ width: 390, height: 844 }));
 
-  test("my lists are a grid: two columns in portrait, three in landscape", async () => {
-    setWindow({ width: 834, height: 1194 });
-    await signedInAs(me);
-    const lists = ["a", "b", "c"].map((id) => ({ id, title: `Liste ${id}`, subtitle: null, coverImageUrl: null, theme: {}, role: "owner" }));
-    fakeFetch({ "GET /lists": () => json(200, { lists }) });
-    const view = await render(<MyLists />);
-    expect(await screen.findByTestId("home.grid-mine")).toBeOnTheScreen();
-    expect(cellWidths("home.grid-mine")).toEqual(["50%", "50%", "50%"]);
-    setWindow({ width: 1194, height: 834 });
-    await view.rerender(<MyLists />);
-    expect(cellWidths("home.grid-mine")).toEqual(Array(3).fill(`${100 / 3}%`));
-  });
-
-  test("the followed lists are a grid too, under their own title (FR-011, US2-5)", async () => {
-    setWindow({ width: 834, height: 1194 });
-    await signedInAs(me);
-    const subscriptions = ["s1", "s2"].map((id) => ({
-      id,
-      readToken: `rt-${id}`,
-      title: `Liste ${id}`,
+  const lists = ["a", "b"].map((id) => ({ id, title: `Liste ${id}`, subtitle: null, coverImageUrl: null, theme: {}, role: "owner" }));
+  const subscriptions = [
+    {
+      id: "s1",
+      readToken: "rt-s1",
+      title: "Liste suivie",
       subtitle: null,
       coverImageUrl: null,
       theme: {},
       itemCount: 1,
-      readUrl: `https://ohyoushouldnt.example.test/l/rt-${id}`,
+      readUrl: "https://ohyoushouldnt.example.test/l/rt-s1",
       subscribedAt: "2026-11-02T10:00:00.000Z",
       locked: false,
       customTitle: null,
       customOwnerName: null,
       ownerName: "Camille",
-    }));
-    fakeFetch({ "GET /lists": () => json(200, { lists: [], subscriptions }) });
+    },
+  ];
+
+  /** Where the home screen sent the person, or `null` if it stayed. */
+  async function homeOn(body: object, lastRoute?: string): Promise<string | null> {
+    setWindow({ width: 1194, height: 834 });
+    await signedInAs(me);
+    if (lastRoute) await setMeta("lastListRoute", lastRoute);
+    fakeFetch({ "GET /lists": () => json(200, body) });
     await render(<MyLists />);
-    expect(await screen.findByTestId("home.grid-followed")).toBeOnTheScreen();
-    expect(cellWidths("home.grid-followed")).toEqual(["50%", "50%"]);
+    await waitFor(() => expect(screen.queryByTestId("redirect") ?? screen.queryByTestId("lists.screen")).not.toBeNull());
+    return screen.queryByTestId("redirect")?.props.accessibilityLabel ?? null;
+  }
+
+  test("the home screen opens the last list read, while it still exists (FR-024)", async () => {
+    expect(await homeOn({ lists, subscriptions }, "/lists/b")).toBe("/lists/b");
   });
 
-  test("with a much larger text, fewer columns instead of cut titles (FR-013)", async () => {
-    setWindow({ width: 1194, height: 834, fontScale: 2 });
-    try {
-      await signedInAs(me);
-      const lists = ["a", "b"].map((id) => ({ id, title: `Liste ${id}`, subtitle: null, coverImageUrl: null, theme: {}, role: "owner" }));
-      fakeFetch({ "GET /lists": () => json(200, { lists }) });
-      await render(<MyLists />);
-      expect(await screen.findByTestId("home.grid-mine")).toBeOnTheScreen();
-      expect(cellWidths("home.grid-mine")).toEqual(["100%", "100%"]);
-    } finally {
-      setWindow({ fontScale: 1 });
-    }
+  test("a last list deleted since: the first list instead", async () => {
+    expect(await homeOn({ lists, subscriptions }, "/lists/gone")).toBe("/lists/a");
+  });
+
+  test("no list of one's own: the first followed list", async () => {
+    expect(await homeOn({ lists: [], subscriptions })).toBe("/guest/rt-s1");
+  });
+
+  test("on a phone the home screen stays, with its lists", async () => {
+    await signedInAs(me);
+    await setMeta("lastListRoute", "/lists/b");
+    fakeFetch({ "GET /lists": () => json(200, { lists }) });
+    await render(<MyLists />);
+    expect(await screen.findByTestId("lists.card-a")).toBeOnTheScreen();
+    expect(screen.queryByTestId("redirect")).toBeNull();
+  });
+
+  test("signing out forgets the last list", async () => {
+    await signedInAs(me);
+    await setMeta("lastListRoute", "/lists/b");
+    fakeFetch({ "POST /auth/logout": () => new Response(null, { status: 204 }) });
+    await signOut();
+    expect(await getMeta("lastListRoute")).toBeNull();
   });
 
   test("with no list, the empty state keeps a reading width instead of spanning the screen", async () => {

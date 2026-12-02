@@ -21,7 +21,12 @@ export function setWindow(size: Partial<WindowSize>): void {
   Object.assign(current, size);
 }
 
-export const layoutMock = { useLayout: () => layoutFor(current) };
+/** Main area set by the sidebar (`MainWidth`) is ignored: the tests that need it use the real hook. */
+export const layoutMock = {
+  MainWidth: jest.requireActual("@/layout/useLayout").MainWidth,
+  useLayout: () => layoutFor(current),
+  useWindowLayout: () => layoutFor(current),
+};
 
 /** Width given to each card of a grid (the cells' testID is `<grid testID>-cell`). */
 export function cellWidths(gridId: string): unknown[] {

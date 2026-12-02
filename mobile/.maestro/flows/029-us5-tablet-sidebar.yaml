@@ -1,0 +1,88 @@
+# 029 US5: on a tablet, a sidebar lists one's lists and followed lists. Landscape: docked, the list shown is
+# highlighted, one touch changes list; « Mon compte » from it. Opening an idea folds it; portrait keeps it
+# behind « Afficher les listes », and choosing a list there closes it. Runs on a tablet only (tag `tablet`).
+# See specs/029-tablet-layout/spec.md. Nothing is written.
+appId: app.ohyoushouldnt.mobile
+name: "029 US5 — Lists in a sidebar on a tablet"
+tags:
+  - 029-us5
+  - tablet
+---
+- setOrientation: LANDSCAPE_LEFT
+- runFlow: ../subflows/launch-clean.yaml
+- runScript: ../scripts/strings.generated.js
+- runFlow:
+    file: ../subflows/login.yaml
+    env:
+      EMAIL: alex@example.test
+
+# Landscape: the sidebar is docked; the demo list in one touch, highlighted.
+- assertVisible:
+    id: sidebar
+- tapOn:
+    id: sidebar.list-demo-list
+- extendedWaitUntil:
+    visible:
+      id: sidebar.list-demo-list-active
+    timeout: 10000
+- assertVisible:
+    id: list.screen
+
+# A followed list, then « Mon compte », each in one touch.
+- tapOn:
+    id: sidebar.shared-.*
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: guest.title
+    timeout: 20000
+- tapOn:
+    id: sidebar.account
+- extendedWaitUntil:
+    visible:
+      id: account.logout
+    timeout: 10000
+
+# Back to the demo list; opening an idea folds the sidebar behind « Afficher les listes ».
+- tapOn:
+    id: sidebar.list-demo-list
+- runFlow:
+    file: ../subflows/open-category.yaml
+    env:
+      CATEGORY: Livres
+      ITEM: Un beau roman à découvrir
+- tapOn:
+    id: item-card.edit
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: item-form.screen
+    timeout: 10000
+- assertVisible:
+    id: sidebar.open
+- assertNotVisible:
+    id: sidebar
+
+# Portrait: still folded; the button opens it over the screens, a list closes it.
+- setOrientation: PORTRAIT
+- tapOn:
+    id: sidebar.open
+- assertVisible:
+    id: sidebar
+- tapOn:
+    id: sidebar.list-demo-list
+- extendedWaitUntil:
+    visible:
+      id: list.screen
+    timeout: 10000
+- assertNotVisible:
+    id: sidebar
+
+# Landscape again: docked, the demo list still highlighted.
+- setOrientation: LANDSCAPE_LEFT
+- extendedWaitUntil:
+    visible:
+      id: sidebar.list-demo-list-active
+    timeout: 10000
+- runFlow: ../subflows/logout.yaml
+- setOrientation: PORTRAIT

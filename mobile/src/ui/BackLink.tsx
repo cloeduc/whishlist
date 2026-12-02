@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { tokens } from "@/theme/tokens";
 
 import { Button } from "./Button";
+import { useSidebar } from "./SidebarShell";
 
 /**
  * Back to the previous screen. The site does not need it (the browser handles it):
@@ -12,6 +13,9 @@ import { Button } from "./Button";
  */
 export function BackLink({ fallback = "/" }: { fallback?: Href }) {
   const { t } = useTranslation("mobile");
+  const { mode } = useSidebar();
+  // With the sidebar (tablet, 029), a screen chosen there has nothing to go back to: the sidebar is the home.
+  if (mode !== "none" && fallback === "/" && !router.canGoBack()) return null;
   return (
     <Button
       title={t("back")}

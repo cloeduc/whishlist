@@ -29,7 +29,7 @@ export function ModalCard({
       {/* With fields (reservation), the keyboard must not cover the card: it moves up (iOS) and scrolls. */}
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
         <ScrollView
-          style={{ backgroundColor: "rgba(0,0,0,0.35)" }}
+          style={{ backgroundColor: tokens.scrim }}
           contentContainerStyle={{ flexGrow: 1, justifyContent: "center", padding: tokens.space[4] }}
           keyboardShouldPersistTaps="handled"
         >

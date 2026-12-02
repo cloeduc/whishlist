@@ -1,6 +1,8 @@
-# 029 US3: on a tablet in landscape, an idea opens next to the list; another idea with unsaved input asks
-# first; turning to portrait keeps the open idea and its input, saved back in landscape it shows its new name
-# on the left; the guest view opens « Réserver ce cadeau » next to its list, sends it and cancels it. Runs on a tablet only (tag `tablet`). See specs/029-tablet-layout/spec.md.
+# 029 US3: on a tablet in landscape, an idea folds the sidebar and opens next to the list; another idea, or
+# another list of the sidebar, with unsaved input asks first; turning to portrait keeps the open idea and
+# its input; saved back in landscape, it shows its new name in the list; the guest view opens « Réserver ce
+# cadeau » next to its list, sends it and cancels it. Runs on a tablet only (tag `tablet`).
+# See specs/029-tablet-layout/spec.md.
 appId: app.ohyoushouldnt.mobile
 name: "029 US3 — List and detail side by side in landscape"
 tags:
@@ -30,13 +32,13 @@ tags:
     env:
       NAME: Casque ${output.unique}
 
-# Landscape: the list on the left, « Choisissez une idée » on the right.
+# Landscape: the sidebar docked on the left, the list beside it, without the pane (US5, FR-018b).
 - setOrientation: LANDSCAPE_LEFT
 - extendedWaitUntil:
     visible:
-      id: list.detail-empty
+      id: sidebar
     timeout: 10000
-- assertVisible:
+- assertNotVisible:
     id: split.pane
 - runFlow:
     file: ../subflows/open-category.yaml
@@ -44,7 +46,8 @@ tags:
       CATEGORY: Livres
       ITEM: Vélo ${output.unique}
 
-# Open the first idea next to the list, change its name without saving.
+# Open the first idea: the sidebar folds, the list goes to the pane, the idea opens next to it. Change its
+# name without saving.
 - tapOn:
     id: item-card.edit
     index: 0
@@ -54,6 +57,8 @@ tags:
     timeout: 10000
 - assertVisible:
     id: split.pane
+- assertVisible:
+    id: sidebar.open
 - tapOn:
     id: item-form.name
 - inputText: " rouge"
@@ -68,6 +73,19 @@ tags:
     id: split.discard-confirm
 - tapOn:
     id: split.discard-confirm-keep
+- assertVisible: .*rouge.*
+
+# Another list from the sidebar opened over: it asks too; keep editing and close the sidebar.
+- tapOn:
+    id: sidebar.open
+- tapOn:
+    id: sidebar.list-demo-list
+- assertVisible:
+    id: split.discard-confirm
+- tapOn:
+    id: split.discard-confirm-keep
+- tapOn:
+    id: sidebar.scrim
 - assertVisible: .*rouge.*
 
 # Portrait: the idea full screen, with its input; no pane.
@@ -87,12 +105,10 @@ tags:
     id: item-form.submit
 - extendedWaitUntil:
     visible:
-      id: list.detail-empty
+      id: sidebar
     timeout: 10000
 - assertVisible:
     text: Vélo ${output.unique} rouge
-    childOf:
-      id: split.pane
 
 # The guest view in landscape: « Réserver ce cadeau » opens next to the list.
 - setOrientation: LANDSCAPE_LEFT
@@ -103,7 +119,7 @@ tags:
     id: list.view-as-guest
 - extendedWaitUntil:
     visible:
-      id: guest.detail-empty
+      id: guest.grid
     timeout: 10000
 - tapOn:
     id: guest.offer-0
@@ -116,7 +132,7 @@ tags:
 - assertVisible:
     id: guest.item-0-active
 
-# Send it: the right side waits again, « Réservé par vous » on the card of the pane; then cancel.
+# Send it: back to the list beside the docked sidebar, « Réservé par vous » on the card; then cancel.
 - tapOn:
     id: guest-reserve.from-name
 - inputText: E2E invité
@@ -129,12 +145,8 @@ tags:
     id: guest-reserve.submit
 - extendedWaitUntil:
     visible:
-      id: guest.detail-empty
+      id: guest.cancel-0
     timeout: 20000
-- assertVisible:
-    id: guest.cancel-0
-    childOf:
-      id: split.pane
 - tapOn:
     id: guest.cancel-0
 - tapOn:

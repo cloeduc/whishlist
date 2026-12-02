@@ -1,5 +1,5 @@
 # Login with a demo account (alex@ or camille@example.test): env EMAIL; password DEMO_PASSWORD.
-# Then checks the demo list: it only exists in the suite's database (WISHLIST_DATA_PATH, e.g. tmp/e2e/wishlist.db), which proves that the app
+# Then checks the demo list (« Mes listes » on a phone, the sidebar on a tablet): it only exists in the suite's database (WISHLIST_DATA_PATH, e.g. tmp/e2e/wishlist.db), which proves that the app
 # talks to the suite's local server before any write (an app pointed elsewhere stops here).
 appId: app.ohyoushouldnt.mobile
 ---
@@ -7,9 +7,37 @@ appId: app.ohyoushouldnt.mobile
     file: submit-login.yaml
     env:
       PASSWORD: ${MAESTRO_DEMO_PASSWORD}
+# Phone: « Mes listes ». Tablet (029, US5): the home screen opens a list, the demo list is in the sidebar,
+# docked in landscape or behind « Afficher les listes » in portrait (closed again afterwards).
 - extendedWaitUntil:
     visible:
-      id: lists.screen
+      id: lists.screen|sidebar|sidebar.open
     timeout: 20000
-- assertVisible:
-    id: lists.card-demo-list
+- runFlow:
+    when:
+      visible:
+        id: lists.screen
+    commands:
+      - assertVisible:
+          id: lists.card-demo-list
+- runFlow:
+    when:
+      visible:
+        id: sidebar.open
+    commands:
+      - tapOn:
+          id: sidebar.open
+- runFlow:
+    when:
+      notVisible:
+        id: lists.screen
+    commands:
+      - assertVisible:
+          id: sidebar.list-demo-list
+- runFlow:
+    when:
+      visible:
+        id: sidebar.scrim
+    commands:
+      - tapOn:
+          id: sidebar.scrim

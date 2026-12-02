@@ -1,6 +1,6 @@
-# 029 US2, on an iPad: the home screen shows the lists in a grid, the demo list shows the ideas of an open
-# category side by side (two cards on the same row) in portrait, one below the other in the pane in landscape
-# (US3); the guest view is a grid too, its category filter still filters, and « Réserver ce cadeau » opens the form from a card. Nothing is
+# 029 US2, on an iPad: the demo list, chosen in the sidebar (US5), shows the ideas of an open category side
+# by side (two cards on the same row) in portrait and in landscape, beside the docked sidebar; the guest view
+# is a grid too, its category filter still filters, and « Réserver ce cadeau » opens the form from a card. Nothing is
 # written: the flow stops on the reservation form.
 appId: app.ohyoushouldnt.mobile
 name: "029 US2 — Ideas and lists in a grid on a tablet"
@@ -15,10 +15,11 @@ tags:
     file: ../subflows/login.yaml
     env:
       EMAIL: alex@example.test
-- assertVisible:
-    id: home.grid-mine
+# The home screen opens a list (US5): the demo list is chosen in the sidebar.
 - tapOn:
-    id: lists.card-demo-list
+    id: sidebar.open
+- tapOn:
+    id: sidebar.list-demo-list
 
 # Portrait: the two ideas of « Livres » on the same row.
 - runFlow:
@@ -33,19 +34,18 @@ tags:
     rightOf:
       text: Un beau roman à découvrir
 
-# Landscape: the Ideas tab goes side by side (US3), its ideas in one column of the pane, in the same order
-# and with the category still open.
+# Landscape: the sidebar docks on the left (US5), the ideas keep two columns beside it, in the same order.
 - setOrientation: LANDSCAPE_LEFT
 - extendedWaitUntil:
     visible:
-      id: split.pane
+      id: sidebar.list-demo-list-active
     timeout: 10000
 - scrollUntilVisible:
     element:
       text: Carnet relié pour les idées
 - assertVisible:
     text: Carnet relié pour les idées
-    below:
+    rightOf:
       text: Un beau roman à découvrir
 
 # The guest view: a grid, the category filter, then « Réserver ce cadeau » from a card.

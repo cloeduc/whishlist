@@ -8,6 +8,7 @@ import { useTheme } from "@/theme/ListTheme";
 import { tokens } from "@/theme/tokens";
 
 import { ReadingColumn } from "./ReadingColumn";
+import { useSidebar } from "./SidebarShell";
 
 function contentStyle(layout: Layout) {
   return {
@@ -42,8 +43,9 @@ export function Screen({
 }) {
   const palette = useTheme();
   const layout = useLayout();
+  const { coveredEdges } = useSidebar();
   return (
-    <SafeAreaView testID={testID} edges={edges} style={{ flex: 1, backgroundColor: palette.background }}>
+    <SafeAreaView testID={testID} edges={edges.filter((edge) => !coveredEdges.includes(edge))} style={{ flex: 1, backgroundColor: palette.background }}>
       {header ? (
         <View style={{ paddingHorizontal: layout.margin, paddingTop: tokens.space[2] }}>
           <ReadingColumn width={width} gap={tokens.space[6]}>
@@ -90,8 +92,10 @@ export function ScreenList<T>({
   const palette = useTheme();
   const layout = useLayout();
   const maxWidth = layout.readingWidth(width);
+  const { coveredEdges } = useSidebar();
+  const edges: Edge[] = ["top", "left", "right"];
   return (
-    <SafeAreaView testID={testID} edges={["top", "left", "right"]} style={{ flex: 1, backgroundColor: palette.background }}>
+    <SafeAreaView testID={testID} edges={edges.filter((edge) => !coveredEdges.includes(edge))} style={{ flex: 1, backgroundColor: palette.background }}>
       <FlatList
         data={data}
         renderItem={renderItem}

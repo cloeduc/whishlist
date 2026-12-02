@@ -137,5 +137,9 @@
     "discardBody": "Ce que vous avez saisi pour cette idée ne sera pas enregistré.",
     "discardConfirm": "Abandonner",
     "discardKeep": "Continuer la saisie"
+  },
+  "sidebar": {
+    "open": "Afficher les listes",
+    "close": "Masquer les listes"
   }
 }

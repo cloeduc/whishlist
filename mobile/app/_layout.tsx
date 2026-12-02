@@ -1,4 +1,4 @@
-import { Stack } from "expo-router";
+import { Stack, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
@@ -10,13 +10,17 @@ import { startOfflineEngine } from "@/data/store";
 import { syncNow } from "@/offline/sync";
 import { i18n } from "@/i18n";
 import { lockPhonePortrait } from "@/layout/orientation";
+import { sidebarMode } from "@/layout/sidebar";
+import { useWindowLayout } from "@/layout/useLayout";
 import { watchNetwork } from "@/network";
 import { useAppFonts } from "@/theme/fonts";
 import { tokens } from "@/theme/tokens";
 import { LiveGiftMark } from "@/ui/LiveGiftMark";
 import { UpgradeRequired } from "@/features/account/UpgradeRequired";
 import { UpdatePrompt } from "@/features/update/UpdatePrompt";
+import { Sidebar } from "@/features/sidebar/Sidebar";
 import { WhatsNew } from "@/features/whats-new/WhatsNew";
+import { SidebarShell } from "@/ui/SidebarShell";
 
 void SplashScreen.preventAutoHideAsync();
 // Android phones stay in portrait, before the first screen is drawn (029).
@@ -47,6 +51,8 @@ export default function RootLayout() {
   }, [signedIn]);
 
   const ready = fontsReady && session.status !== "loading";
+  // Tablets: the sidebar around every screen of a signed-in person (029, US5).
+  const mode = sidebarMode(useWindowLayout(), { signedIn, segments: useSegments() });
   useEffect(() => {
     if (ready) void SplashScreen.hideAsync();
   }, [ready]);
@@ -60,7 +66,9 @@ export default function RootLayout() {
         <UpgradeRequired message={upgradeMessage} />
       ) : (
         <>
-          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: tokens.colors.background } }} />
+          <SidebarShell mode={mode} sidebar={<Sidebar />}>
+            <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: tokens.colors.background } }} />
+          </SidebarShell>
           {/* Above every screen, including one opened from a link (021, 022); one dialog at a time. */}
           <WhatsNew onShownChange={setWhatsNewPending} />
           <UpdatePrompt paused={whatsNewPending} />

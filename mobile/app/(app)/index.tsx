@@ -1,10 +1,15 @@
-import { router, type Href } from "expo-router";
+import { Redirect, router, type Href } from "expo-router";
+import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { useTranslation } from "react-i18next";
 
 import { followedDisplay } from "../../../src/domain/followed-display";
 import { useMyLists, usePendingCount } from "@/data/store";
 import { AppHeader } from "@/features/account/AppHeader";
+import { LAST_LIST_ROUTE } from "@/features/sidebar/Sidebar";
+import { homeTarget } from "@/layout/sidebar";
+import { useWindowLayout } from "@/layout/useLayout";
+import { getMeta } from "@/offline/snapshot";
 import { useEmailUnverified, VerificationBanner } from "@/features/account/VerificationBanner";
 import { tokens } from "@/theme/tokens";
 import { Badge } from "@/ui/Badge";
@@ -28,6 +33,12 @@ export default function MyLists() {
   const { t } = useTranslation(["home", "mobile", "errors"]);
   const { lists, subscriptions, loaded, fetchedAt, refreshing, refresh } = useMyLists();
   const pendingCount = usePendingCount();
+  // Tablets: the sidebar lists them, so the home screen opens the last list instead (029, FR-024).
+  const tablet = useWindowLayout().kind === "tablet";
+  const [lastRoute, setLastRoute] = useState<string | null | undefined>(tablet ? undefined : null);
+  useEffect(() => {
+    if (tablet) void getMeta(LAST_LIST_ROUTE).then(setLastRoute);
+  }, [tablet]);
   // Address not confirmed yet: the server would refuse the creation (010, FR-005).
   const unverified = useEmailUnverified();
   const newList = (
@@ -43,7 +54,9 @@ export default function MyLists() {
     />
   );
 
-  if (!loaded) return <LiveGiftMark />;
+  if (!loaded || lastRoute === undefined) return <LiveGiftMark />;
+  const target = tablet ? homeTarget({ lastRoute, lists, subscriptions }) : null;
+  if (target) return <Redirect href={target as Href} />;
 
   return (
     <Screen
