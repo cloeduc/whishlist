@@ -25,12 +25,22 @@ tags:
 - assertVisible: Vinyle de jazz japonais
 - tapOn:
     id: reservations.item-demo-reservation-alex
+# The list scrolls to the framed idea: its title may be above the screen.
 - extendedWaitUntil:
     visible:
-      id: guest.title
+      id: guest.item-.*-active
     timeout: 20000
-- assertVisible:
-    id: guest.item-.*-active
+- scrollUntilVisible:
+    element:
+      id: back-link.back
+    direction: UP
+- tapOn:
+    id: back-link.back
+# Back in the account, then in « Mes listes ».
+- extendedWaitUntil:
+    visible:
+      id: account.reservations-toggle
+    timeout: 10000
 - tapOn:
     id: back-link.back
 - runFlow: ../subflows/logout.yaml

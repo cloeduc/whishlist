@@ -25,12 +25,16 @@ function declaredIds() {
   return { literals, prefixes };
 }
 
-/** `id:` values of the flows and subflows, with their file. */
+/**
+ * `id:` values of the flows and subflows, with their file. A subflow's `id: ${SCREEN}` is checked through the
+ * `SCREEN:` values its callers pass instead.
+ */
 function usedIds() {
   const used: { id: string; file: string }[] = [];
   for (const dir of ["flows", "subflows"]) {
     for (const file of files(join(mobile, ".maestro", dir), ".yaml")) {
-      for (const match of readFileSync(file, "utf8").matchAll(/^\s*id:\s*["']?([^"'\s#]+)/gm)) {
+      for (const match of readFileSync(file, "utf8").matchAll(/^\s*(?:id|SCREEN):\s*["']?([^"'\s#]+)/gm)) {
+        if (/^\$\{\w+\}$/.test(match[1])) continue;
         // An `id:` is a regex: we strip its escapes (`lists\\.card-…`) before comparing it.
         used.push({ id: match[1].replace(/\\/g, ""), file: relative(mobile, file) });
       }

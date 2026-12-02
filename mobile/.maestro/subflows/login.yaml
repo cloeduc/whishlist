@@ -9,10 +9,14 @@ appId: app.ohyoushouldnt.mobile
       PASSWORD: ${MAESTRO_DEMO_PASSWORD}
 # Phone: « Mes listes ». Tablet (029, US5): the home screen opens a list, the demo list is in the sidebar,
 # docked in landscape or behind « Afficher les listes » in portrait (closed again afterwards).
+- runFlow:
+    file: dismiss-save-password.yaml
+    env:
+      SCREEN: lists.screen|sidebar|sidebar.open
 - extendedWaitUntil:
     visible:
       id: lists.screen|sidebar|sidebar.open
-    timeout: 20000
+    timeout: 10000
 - runFlow:
     when:
       visible:

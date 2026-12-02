@@ -7,7 +7,8 @@ tags:
   - 029-us6
   - tablet
 ---
-- setOrientation: LANDSCAPE_LEFT
+# Signed in in portrait: in landscape, Maestro's touch misses iOS's « Enregistrer le mot de passe ? ».
+- setOrientation: PORTRAIT
 - runFlow: ../subflows/launch-clean.yaml
 - runScript: ../scripts/strings.generated.js
 - runFlow:
@@ -15,6 +16,11 @@ tags:
     env:
       EMAIL: sam@example.test
       PASSWORD: ${MAESTRO_DEMO_PASSWORD}
+- runFlow:
+    file: ../subflows/dismiss-save-password.yaml
+    env:
+      SCREEN: sidebar|sidebar.open
+- setOrientation: LANDSCAPE_LEFT
 - extendedWaitUntil:
     visible:
       id: sidebar
