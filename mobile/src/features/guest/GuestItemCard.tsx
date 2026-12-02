@@ -38,7 +38,10 @@ export function GuestItemCard({
   list,
   item,
   onCancelled,
+  highlighted = false,
 }: {
+  /** Opened from « Mes réservations » (029, FR-029): framed like the idea open on the right. */
+  highlighted?: boolean;
   index: number;
   readToken: string;
   list: Schemas["PublicList"];
@@ -53,7 +56,8 @@ export function GuestItemCard({
   const gift = item.groupGift ?? null;
   const selection = useSplitSelection();
   const open = useOpenDetail();
-  const active = selection.split && (selection.activeId === item.id || (gift !== null && selection.activeId === giftKey(gift.token)));
+  const active =
+    highlighted || (selection.split && (selection.activeId === item.id || (gift !== null && selection.activeId === giftKey(gift.token))));
   const cancel = useServerAction(
     useCallback(async () => {
       if (!item.reservationId) return;

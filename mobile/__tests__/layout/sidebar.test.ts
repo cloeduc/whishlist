@@ -1,5 +1,5 @@
 import { layoutFor } from "@/layout/layout";
-import { detailOpen, entryRoute, homeTarget, mainWidth, sidebarMode, sidebarSelection, SIDEBAR_WIDTH } from "@/layout/sidebar";
+import { detailOpen, entryRoute, homeTarget, mainWidth, sidebarMode, sidebarRoot, sidebarSelection, SIDEBAR_WIDTH } from "@/layout/sidebar";
 
 const PHONE = { width: 390, height: 844 };
 const PORTRAIT = { width: 834, height: 1194 };
@@ -100,5 +100,19 @@ describe("sidebarSelection", () => {
     expect(entryRoute("shared:rt")).toBe("/guest/rt");
     expect(entryRoute("account")).toBeNull();
     expect(entryRoute(null)).toBeNull();
+  });
+});
+
+describe("sidebarRoot", () => {
+  test("a list and its tabs, a followed list, « Mes réservations » and the account are reached from the sidebar", () => {
+    for (const segments of [LIST, [...LIST, "archives"], [...LIST, "share"], ["guest", "[readToken]"], ["(app)", "account"], ["(app)", "reservations"]]) {
+      expect(sidebarRoot(segments)).toBe(true);
+    }
+  });
+
+  test("an idea, a reservation form, a gift or a page opened from a screen is not", () => {
+    for (const segments of [[...LIST, "items", "[itemId]"], ["guest", "[readToken]", "reserve"], ["gift", "[token]"], ["(app)", "lists", "new"], ["(app)", "shared", "follow"]]) {
+      expect(sidebarRoot(segments)).toBe(false);
+    }
   });
 });

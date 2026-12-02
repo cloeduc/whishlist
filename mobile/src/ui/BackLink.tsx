@@ -13,9 +13,9 @@ import { useSidebar } from "./SidebarShell";
  */
 export function BackLink({ fallback = "/" }: { fallback?: Href }) {
   const { t } = useTranslation("mobile");
-  const { mode } = useSidebar();
-  // With the sidebar (tablet, 029), a screen chosen there has nothing to go back to: the sidebar is the home.
-  if (mode !== "none" && fallback === "/" && !router.canGoBack()) return null;
+  const { mode, atRoot } = useSidebar();
+  // With the sidebar (tablet, 029), a screen it leads to has nothing to go back to: the sidebar is the home.
+  if (mode !== "none" && atRoot && fallback === "/") return null;
   return (
     <Button
       title={t("back")}

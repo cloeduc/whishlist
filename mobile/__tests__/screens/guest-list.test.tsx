@@ -13,10 +13,11 @@ import { publicItem as item, publicList } from "../helpers/public-list";
 import { freshDb } from "../helpers/memory-db";
 import { cellWidths, setWindow } from "../helpers/window";
 
-const params: { readToken: string; typeId?: string; preview?: string } = { readToken: "rt" };
+const params: { readToken: string; typeId?: string; preview?: string; item?: string } = { readToken: "rt" };
 jest.mock("expo-router", () => ({
   router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => true },
   useLocalSearchParams: () => params,
+  useGlobalSearchParams: () => params,
   useFocusEffect: jest.fn(),
 }));
 jest.mock("react-native-safe-area-context", () => require("react-native-safe-area-context/jest/mock").default);
@@ -411,4 +412,29 @@ describe("on a tablet (029)", () => {
     await fireEvent.press(screen.getByTestId("guest.offer-0"));
     expect(router.push).toHaveBeenCalledWith("/guest/rt/reserve?itemId=i1");
   });
+});
+
+test("opened from « Mes réservations » (?item=), the idea's card is framed; nothing without it (029, FR-029)", async () => {
+  fakeFetch({ "GET /public/lists/rt": () => json(200, publicList()) });
+  params.item = "i2";
+  try {
+    await render(<GuestList />);
+    await screen.findByTestId("guest.title");
+    expect(screen.getByTestId("guest.item-1-active")).toBeOnTheScreen();
+    expect(screen.queryByTestId("guest.item-0-active")).toBeNull();
+  } finally {
+    delete params.item;
+  }
+});
+
+test("an idea no longer in the list: nothing is framed", async () => {
+  fakeFetch({ "GET /public/lists/rt": () => json(200, publicList()) });
+  params.item = "gone";
+  try {
+    await render(<GuestList />);
+    await screen.findByTestId("guest.title");
+    expect(screen.queryByTestId(/^guest\.item-\d+-active$/)).toBeNull();
+  } finally {
+    delete params.item;
+  }
 });

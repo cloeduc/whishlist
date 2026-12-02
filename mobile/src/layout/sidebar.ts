@@ -28,6 +28,21 @@ export function sidebarMode(window: Layout, { signedIn, segments }: { signedIn: 
   return window.split && !detailOpen(segments) ? "docked" : "collapsed";
 }
 
+/** Tabs of a list: each one is reached from the sidebar's entry, never pushed over another. */
+const LIST_TABS = new Set(["archives", "reservations", "settings", "share"]);
+
+/**
+ * A screen the sidebar leads to (a list and its tabs, a followed list, « Mes réservations », the account):
+ * with the sidebar, it has no « Retour », the sidebar being the way to every other screen.
+ */
+export function sidebarRoot(segments: readonly string[]): boolean {
+  if (segments[0] === "(app)" && segments[1] === "lists" && segments[2] === "[listId]") {
+    return segments.length === 3 || (segments.length === 4 && LIST_TABS.has(segments[3]!));
+  }
+  if (segments[0] === "guest") return segments.length === 2;
+  return segments[0] === "(app)" && (segments[1] === "account" || segments[1] === "reservations");
+}
+
 /** Width left to the screens: the window minus the docked sidebar. */
 export function mainWidth(window: WindowSize, mode: SidebarMode): number {
   return mode === "docked" ? window.width - SIDEBAR_WIDTH : window.width;

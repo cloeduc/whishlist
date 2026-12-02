@@ -28,7 +28,7 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            /** @example 1.11.0 */
+                            /** @example 1.12.0 */
                             apiVersion: string;
                             /** @description Préremplissage depuis un lien avec IA (sinon seulement les métadonnées de la page). */
                             enrich: boolean;
@@ -1448,6 +1448,28 @@ export interface paths {
                 429: components["responses"]["Error"];
             };
         };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/reservations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mes réservations, sur toutes les listes (depuis 1.12.0)
+         * @description Les réservations faites avec le compte connecté, sur toutes les listes, dans l'ordre de la page
+         *     compte du site (`listMyOffers`). Seules les réservations du compte : le mode « Ne pas voir les
+         *     cadeaux réservés » (020) n'a rien à masquer. Les réservations faites sans connexion n'y sont pas.
+         */
+        get: operations["getMyReservations"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3275,6 +3297,30 @@ export interface components {
                 title: string;
             }[];
         };
+        MyReservation: {
+            reservationId: string;
+            itemId: string;
+            itemName: string;
+            listTitle: string;
+            /** @description Vide si la liste n'existe plus ; l'app n'ouvre alors rien. */
+            listReadToken: string;
+            typeLabel: string;
+            /** @description Prix formaté dans la langue de la requête (`Accept-Language`), comme sur le site. */
+            priceLabel: string | null;
+            fromName: string | null;
+            note: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            groupGift: null | {
+                token: string;
+                /** @enum {string} */
+                status: "open" | "complete";
+                /** @description Part de la personne */
+                amountCents: number | null;
+                /** @description Ce qu'il reste à réunir */
+                remainingCents: number | null;
+            };
+        };
         AccountExport: {
             /** @constant */
             format: "ohyoushouldnt-export";
@@ -3422,4 +3468,29 @@ export interface components {
     pathItems: never;
 }
 export type $defs = Record<string, never>;
-export type operations = Record<string, never>;
+export interface operations {
+    getMyReservations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        reservations: components["schemas"]["MyReservation"][];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+        };
+    };
+}

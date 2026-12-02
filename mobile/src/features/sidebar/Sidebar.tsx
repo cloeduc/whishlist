@@ -27,7 +27,7 @@ export const LAST_LIST_ROUTE = "lastListRoute";
  * on its screen, after asking if a form there has unsaved input.
  */
 export function Sidebar() {
-  const { t } = useTranslation(["home", "mobile", "common"]);
+  const { t } = useTranslation(["home", "mobile", "common", "auth"]);
   const { lists, subscriptions } = useMyLists();
   const unverified = useEmailUnverified();
   const segments = useSegments();
@@ -98,6 +98,12 @@ export function Sidebar() {
         ))}
       </ScrollView>
       <View style={{ padding: tokens.space[2], gap: tokens.space[1], borderTopWidth: tokens.borderWidth, borderColor: tokens.colors.black }}>
+        <SidebarItem
+          testID="sidebar.reservations"
+          title={t("auth:account.offers")}
+          active={selected === "reservations"}
+          onPress={() => show("/reservations")}
+        />
         <SidebarItem testID="sidebar.account" title={t("common:nav.account")} active={selected === "account"} onPress={() => show("/account")} />
         <SidebarItem testID="sidebar.new-list" title={t("home:mine.newList")} disabled={unverified} onPress={() => open("/lists/new")} />
         <SidebarItem testID="sidebar.follow" title={t("mobile:shared.followButton")} onPress={() => open("/shared/follow")} />

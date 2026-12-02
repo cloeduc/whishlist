@@ -12,6 +12,8 @@ import { Button } from "./Button";
 
 type SidebarValue = {
   mode: SidebarMode;
+  /** The screen shown is one the sidebar leads to (`sidebarRoot`). */
+  atRoot: boolean;
   /** Safe edges the sidebar or its top bar already keeps clear: the screens leave them out. */
   coveredEdges: Edge[];
   /** Closes the sidebar opened over the screens (after choosing an entry). */
@@ -23,6 +25,7 @@ type SidebarValue = {
 
 const SidebarContext = createContext<SidebarValue>({
   mode: "none",
+  atRoot: false,
   coveredEdges: [],
   close: () => undefined,
   setMainDirty: () => undefined,
@@ -41,7 +44,17 @@ export function useSidebar(): SidebarValue {
  * it over the screens, with a scrim; `none` draws the screens alone. The screens stay at the same place
  * of the tree in every mode, so a change of mode never remounts them nor loses what was typed (FR-004).
  */
-export function SidebarShell({ sidebar, mode, children }: { sidebar: ReactNode; mode: SidebarMode; children: ReactNode }) {
+export function SidebarShell({
+  sidebar,
+  mode,
+  atRoot = false,
+  children,
+}: {
+  sidebar: ReactNode;
+  mode: SidebarMode;
+  atRoot?: boolean;
+  children: ReactNode;
+}) {
   const { t } = useTranslation("mobile");
   const window = useWindowDimensions();
   const [open, setOpen] = useState(false);
@@ -57,8 +70,8 @@ export function SidebarShell({ sidebar, mode, children }: { sidebar: ReactNode; 
     dirty.current = next;
   }, []);
   const value = useMemo(
-    () => ({ mode, coveredEdges: COVERED[mode], close, setMainDirty, isMainDirty: () => dirty.current }),
-    [mode, close, setMainDirty],
+    () => ({ mode, atRoot, coveredEdges: COVERED[mode], close, setMainDirty, isMainDirty: () => dirty.current }),
+    [mode, atRoot, close, setMainDirty],
   );
   const frame = { backgroundColor: tokens.colors.background, borderColor: tokens.colors.black };
 

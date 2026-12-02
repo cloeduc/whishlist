@@ -98,7 +98,6 @@ test("the screen keeps its instance and its input across every mode (FR-004); do
 describe("screens inside the shell", () => {
   const { Screen } = require("@/ui/Screen") as typeof import("@/ui/Screen");
   const { BackLink } = require("@/ui/BackLink") as typeof import("@/ui/BackLink");
-  const { router } = require("expo-router") as typeof import("expo-router");
 
   function screenIn(mode: SidebarMode) {
     return (
@@ -124,15 +123,19 @@ describe("screens inside the shell", () => {
     expect(kept()).toEqual(["left", "right", "top"]);
   });
 
-  test("with the sidebar, « Retour » goes away when there is nothing to go back to; it stays otherwise", async () => {
-    jest.mocked(router.canGoBack).mockReturnValue(false);
-    const view = await render(screenIn("docked"));
+  test("with the sidebar, « Retour » goes away on a screen the sidebar leads to; it stays elsewhere", async () => {
+    const shell = (mode: SidebarMode, atRoot: boolean) => (
+      <SidebarShell mode={mode} atRoot={atRoot} sidebar={<Entries />}>
+        <Screen testID="inner.screen">
+          <BackLink />
+        </Screen>
+      </SidebarShell>
+    );
+    const view = await render(shell("docked", true));
     expect(screen.queryByTestId("back-link.back")).toBeNull();
-    jest.mocked(router.canGoBack).mockReturnValue(true);
-    await view.rerender(screenIn("collapsed"));
+    await view.rerender(shell("collapsed", false));
     expect(screen.getByTestId("back-link.back")).toBeOnTheScreen();
-    jest.mocked(router.canGoBack).mockReturnValue(false);
-    await view.rerender(screenIn("none"));
+    await view.rerender(shell("none", true));
     expect(screen.getByTestId("back-link.back")).toBeOnTheScreen();
   });
 });

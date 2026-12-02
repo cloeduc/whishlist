@@ -141,5 +141,8 @@
   "sidebar": {
     "open": "Afficher les listes",
     "close": "Masquer les listes"
+  },
+  "reservations": {
+    "offline": "Vos réservations s'afficheront au retour de la connexion."
   }
 }

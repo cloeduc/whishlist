@@ -1,0 +1,37 @@
+# 029 US6, on a tablet: « Mes réservations » is an entry of the sidebar. Sam chipped in to the group gift
+# of Alex's list while signed in (demo data): touching it opens the group gift. Nothing is written.
+# Runs on a tablet only (tag `tablet`). See specs/029-tablet-layout/spec.md.
+appId: app.ohyoushouldnt.mobile
+name: "029 US6 — My reservations in the sidebar"
+tags:
+  - 029-us6
+  - tablet
+---
+- setOrientation: LANDSCAPE_LEFT
+- runFlow: ../subflows/launch-clean.yaml
+- runScript: ../scripts/strings.generated.js
+- runFlow:
+    file: ../subflows/submit-login.yaml
+    env:
+      EMAIL: sam@example.test
+      PASSWORD: ${MAESTRO_DEMO_PASSWORD}
+- extendedWaitUntil:
+    visible:
+      id: sidebar
+    timeout: 20000
+- tapOn:
+    id: sidebar.reservations
+- extendedWaitUntil:
+    visible:
+      id: reservations.screen
+    timeout: 20000
+- assertVisible:
+    id: sidebar.reservations-active
+- tapOn:
+    id: reservations.item-demo-participation-sam
+- extendedWaitUntil:
+    visible:
+      id: gift.summary
+    timeout: 20000
+- runFlow: ../subflows/logout.yaml
+- setOrientation: PORTRAIT

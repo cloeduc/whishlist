@@ -1,3 +1,4 @@
+import { useGlobalSearchParams } from "expo-router";
 import { useMemo } from "react";
 import { View } from "react-native";
 import { useTranslation } from "react-i18next";
@@ -12,7 +13,7 @@ import { Grid } from "@/ui/Grid";
 import { ReadingColumn } from "@/ui/ReadingColumn";
 import { OfflineBanner } from "@/ui/OfflineBanner";
 import { PillTabs } from "@/ui/PillTabs";
-import { Screen } from "@/ui/Screen";
+import { Screen, ScrollAnchor } from "@/ui/Screen";
 import { Text } from "@/ui/Text";
 
 import { ALL, type GuestListModel } from "./GuestListContext";
@@ -37,6 +38,8 @@ export function GuestListView({
   gridWidth?: number;
 }) {
   const { t } = useTranslation("public");
+  // `?item=`: the idea opened from « Mes réservations » (029, FR-029).
+  const params = useGlobalSearchParams<{ item?: string }>();
   const { readToken, reload, filters } = model;
   const categories = useMemo(
     () =>
@@ -108,9 +111,20 @@ export function GuestListView({
         </ReadingColumn>
       ) : (
         <Grid gap={tokens.space[6]} testID="guest.grid" contentWidth={gridWidth}>
-          {items.map((item, index) => (
-            <GuestItemCard key={item.id} index={index} readToken={readToken} list={list} item={item} onCancelled={reload} />
-          ))}
+          {items.map((item, index) => {
+            const card = (
+              <GuestItemCard
+                key={item.id}
+                index={index}
+                readToken={readToken}
+                list={list}
+                item={item}
+                onCancelled={reload}
+                highlighted={item.id === params.item}
+              />
+            );
+            return item.id === params.item ? <ScrollAnchor key={item.id}>{card}</ScrollAnchor> : card;
+          })}
         </Grid>
       )}
     </Screen>

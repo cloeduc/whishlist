@@ -236,6 +236,19 @@ doc.subscriptions.push({
   customOwnerName: null,
 });
 
+// Alex reserved Sam's record while signed in: « Mes réservations » is not empty on Alex's account (029).
+doc.reservations.push({
+  id: "demo-reservation-alex",
+  wishlistId: otherList.id,
+  itemId: "demo-other-list:vinyle",
+  fromName: "Alex",
+  note: "Emballé et prêt !",
+  userId: owner.value.id,
+  createdAt: "2026-10-24T09:00:00.000Z",
+  groupGiftId: null,
+  amountCents: null,
+});
+
 // DEMO_LANG=en: the same demo with its texts in English (store screenshots of the English listing).
 // Identifiers stay the same, so flows and links still work.
 const ENGLISH = {
@@ -257,6 +270,7 @@ const ENGLISH = {
   "Brunch du dimanche": "Sunday brunch",
   "Ancienne idée déjà remplacée": "Old idea, already replaced",
   "Je m’en occupe !": "I’ll take care of it!",
+  "Emballé et prêt !": "Wrapped and ready!",
   "Je peux réserver le créneau.": "I can book the time slot.",
   "Il manque 40 € : quelqu’un d’autre ?": "€40 still to go: anyone else?",
   "Les idées de Sam": "Sam’s ideas",

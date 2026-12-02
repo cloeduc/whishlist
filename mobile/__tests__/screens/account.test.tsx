@@ -54,6 +54,7 @@ test("the bottom section, in the order of FR-001, ends with the destructive dele
     "Nouveautés",
     "Licences",
     "Nous écrire",
+    "Mes réservations",
     "Se déconnecter",
     "Supprimer mon compte",
   ];

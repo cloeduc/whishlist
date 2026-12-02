@@ -1,5 +1,5 @@
-import type { ReactNode } from "react";
-import { FlatList, RefreshControl, ScrollView, View, type ListRenderItem } from "react-native";
+import { createContext, useContext, useRef, type ReactNode, type RefObject } from "react";
+import { FlatList, RefreshControl, ScrollView, View, type HostInstance, type ListRenderItem, type ScrollViewInstance } from "react-native";
 import { SafeAreaView, type Edge } from "react-native-safe-area-context";
 
 import type { Layout, ReadingWidth } from "@/layout/layout";
@@ -44,6 +44,7 @@ export function Screen({
   const palette = useTheme();
   const layout = useLayout();
   const { coveredEdges } = useSidebar();
+  const scroll = useRef<ScrollViewInstance>(null);
   return (
     <SafeAreaView testID={testID} edges={edges.filter((edge) => !coveredEdges.includes(edge))} style={{ flex: 1, backgroundColor: palette.background }}>
       {header ? (
@@ -54,6 +55,7 @@ export function Screen({
         </View>
       ) : null}
       <ScrollView
+        ref={scroll}
         keyboardShouldPersistTaps="handled"
         // The number pad (price) has no « OK » key on iOS: scrolling dismisses it.
         keyboardDismissMode="on-drag"
@@ -64,11 +66,40 @@ export function Screen({
           onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={palette.main} colors={[palette.main]} /> : undefined
         }
       >
-        <ReadingColumn width={width} gap={tokens.space[6]}>
-          {children}
-        </ReadingColumn>
+        <ScreenScroll.Provider value={scroll}>
+          <ReadingColumn width={width} gap={tokens.space[6]}>
+            {children}
+          </ReadingColumn>
+        </ScreenScroll.Provider>
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+/** Scroll view of the `Screen` around, for `ScrollAnchor`. */
+const ScreenScroll = createContext<RefObject<ScrollViewInstance | null> | null>(null);
+
+/**
+ * Scrolls the `Screen` around once, on arrival, so that its content shows at the top (an idea opened from
+ * « Mes réservations », 029). Later layouts (rotation, filters) leave the scrolling to the person.
+ */
+export function ScrollAnchor({ children }: { children: ReactNode }) {
+  const scroll = useContext(ScreenScroll);
+  const anchor = useRef<HostInstance>(null);
+  const done = useRef(false);
+  return (
+    <View
+      ref={anchor}
+      collapsable={false}
+      onLayout={() => {
+        const content = scroll?.current?.getInnerViewRef();
+        if (done.current || !content || !anchor.current) return;
+        done.current = true;
+        anchor.current.measureLayout(content, (_x, y) => scroll?.current?.scrollTo({ y: Math.max(0, y - tokens.space[4]), animated: true }));
+      }}
+    >
+      {children}
+    </View>
   );
 }
 

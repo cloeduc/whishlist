@@ -144,3 +144,11 @@ test("offline, the lists kept on the device show", async () => {
   expect(await screen.findByTestId("sidebar.list-b")).toBeOnTheScreen();
   expect(screen.getByTestId("sidebar.shared-rt-s1")).toBeOnTheScreen();
 });
+
+test("« Mes réservations » between the followed lists and the account, highlighted on its screen (US6)", async () => {
+  mockRoute = { segments: ["(app)", "reservations"], params: {} };
+  await renderSidebar();
+  expect(screen.getByTestId("sidebar.reservations-active")).toBeOnTheScreen();
+  await fireEvent.press(screen.getByTestId("sidebar.reservations"));
+  expect(router.replace).toHaveBeenCalledWith("/reservations");
+});

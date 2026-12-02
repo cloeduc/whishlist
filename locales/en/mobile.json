@@ -141,5 +141,8 @@
   "sidebar": {
     "open": "Show lists",
     "close": "Hide lists"
+  },
+  "reservations": {
+    "offline": "Your reservations will show once you're back online."
   }
 }
