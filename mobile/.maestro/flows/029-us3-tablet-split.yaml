@@ -61,14 +61,20 @@ tags:
     id: sidebar.open
 - tapOn:
     id: item-form.name
-- inputText: " rouge"
-- hideKeyboard:
-    optional: true
+# The whole name again: on an iPad, touching the field may select its last word.
+- eraseText: 60
+- inputText: Vélo ${output.unique} rouge
+# The iPad's keyboard does not go with hideKeyboard; Enter leaves the one-line field.
+- pressKey: Enter
 
-# Another idea from the list: the app asks before losing the input; keep editing.
+# Another idea from the list (lower in the pane): the app asks before losing the input; keep editing.
+- swipe:
+    from:
+      id: split.pane
+    direction: UP
 - tapOn:
     id: item-card.edit
-    index: 1
+    below: Casque ${output.unique}
 - assertVisible:
     id: split.discard-confirm
 - tapOn:
@@ -136,8 +142,7 @@ tags:
 - tapOn:
     id: guest-reserve.from-name
 - inputText: E2E invité
-- hideKeyboard:
-    optional: true
+- pressKey: Enter
 - scrollUntilVisible:
     element:
       id: guest-reserve.submit
