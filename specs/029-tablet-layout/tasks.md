@@ -7,9 +7,11 @@ description: "Tasks for feature 029: app mobile adaptée aux tablettes"
 
 **Input**: Design documents from `specs/029-tablet-layout/`
 
-**Prerequisites**: plan.md, spec.md, research.md (R1–R12), data-model.md, contracts/layout.md, quickstart.md
+**Prerequisites**: plan.md, spec.md, research.md (R1–R19), data-model.md, contracts/layout.md, contracts/api-me-reservations.md, quickstart.md
 
-**Tests**: oui. AGENTS.md demande un test pour chaque règle et cas limite : jest-expo + Testing Library dans `mobile/__tests__/`, et un parcours Maestro par story de l'app (`mobile/.maestro/flows/`, tag `029-us<N>`) ou une ligne « story entière » dans `mobile/.maestro/exclusions.md`. Le site, le serveur et l'API ne changent pas.
+**Mise à jour du 2026-12-02** : ajout des phases US5 (barre latérale), US6 (« Mes réservations ») et de la reprise de US4 (captures avec la barre), tâches T069 à T108, placées avant la phase Polish. Les tâches T001 à T068 gardent leurs numéros.
+
+**Tests**: oui. AGENTS.md demande un test pour chaque règle et cas limite : jest-expo + Testing Library dans `mobile/__tests__/`, et un parcours Maestro par story de l'app (`mobile/.maestro/flows/`, tag `029-us<N>`) ou une ligne « story entière » dans `mobile/.maestro/exclusions.md`. Le site et la base ne changent pas ; l'US6 ajoute une route d'API en lecture, avec son test de domaine dans `tests/domain/`.
 
 **Organization**: une phase par user story, dans l'ordre des priorités (US1 P1, US2 P2, US3 P3, US4 P4). Le lanceur e2e sait reconnaître une tablette dès US1 (il faut jouer `029-us1` sur un iPad) ; les captures des stores restent en US4.
 
@@ -29,7 +31,7 @@ Chaque phase de user story se termine par une tâche **« Commit de la story »*
 ## Format: `[ID] [P?] [Story] Description`
 
 - **[P]** : parallélisable (fichiers différents, pas de dépendance sur une tâche non finie)
-- **[Story]** : US1 … US4
+- **[Story]** : US1 … US6
 - Chemins relatifs à la racine du dépôt ; tout le code, les commentaires et les descriptions de tests en anglais.
 
 ---
@@ -134,12 +136,12 @@ Chaque phase de user story se termine par une tâche **« Commit de la story »*
 - [X] T040 [P] [US3] Écrire `mobile/__tests__/ui/SplitView.test.tsx` : avec `split` et `showPane`, le panneau (`split.pane`, 400 de large) est à gauche et le contenu (`split.detail`) à droite ; sans `split`, seul le contenu ; passer de l'un à l'autre ne remonte pas le contenu (un `TextInput` enfant garde sa valeur et son instance)
 - [X] T041 [P] [US3] Écrire `mobile/__tests__/screens/split-list.test.tsx` : en 1194 × 834 sur `/lists/<id>`, le panneau montre les idées et la droite `list.detail-empty` avec « Ajouter une idée » ; toucher une idée → `router.replace` vers `items/<id>` et la carte porte `item.card.<id>.active` ; modifier le formulaire puis toucher une autre idée → `split.discard-confirm` ; « Continuer la saisie » garde le texte ; « Abandonner » ouvre l'autre idée ; enregistrer → la carte de gauche reflète le nouveau titre et la droite revient à l'état vide ; en 834 × 1194 sur `items/<id>` pas de panneau et le formulaire garde sa saisie ; Archives, Réservations, Partage, Réglages n'ont jamais de panneau
 - [X] T042 [P] [US3] Écrire `mobile/__tests__/screens/split-guest.test.tsx` : en 1194 × 834 sur `/guest/<readToken>`, panneau = liste invitée avec filtres, droite = `guest.detail-empty` ; « Réserver ce cadeau » ouvre `reserve` à droite, après l'envoi la carte de gauche passe à « Réservé par vous » ; « Participer » / ouvrir un cadeau commun ouvre `guest/<readToken>/gift/<token>` à droite ; `names` n'a pas de panneau ; `/gift/<token>` (lien reçu) n'a jamais de panneau et ne lit jamais le `readToken`
-- [X] T043 [P] [US3] Écrire `mobile/__tests__/features/GiftScreen.test.tsx` en déplaçant les tests existants de l'écran du cadeau commun (s'ils visent `app/gift/[token].tsx`) vers le composant extrait, et vérifier que les deux routes le rendent
+- [X] T043 [P] [US3] Vérifier que les deux routes rendent l'écran du cadeau commun extrait : les tests existants de `mobile/__tests__/screens/group-gift.test.tsx` restent sur `app/gift/[token].tsx` ; `mobile/__tests__/screens/split-guest.test.tsx` vérifie la route invitée (dans le panneau) et le lien reçu `/gift/<token>` (jamais de panneau, aucun appel avec le `readToken`)
 
 ### Implementation for User Story 3
 
 - [X] T044 [US3] Ajouter à `locales/fr/mobile.json` et `locales/en/mobile.json` les clés `split.emptyTitle`, `split.emptyBody`, `split.emptyGuestBody`, `split.discardTitle`, `split.discardBody`, `split.discardConfirm`, `split.discardKeep` avec les textes de contracts/layout.md (français au vouvoiement ; `emptyGuestBody` : « Touchez une idée pour la voir ici. » / « Tap an idea to see it here. »)
-- [X] T045 [US3] Créer `mobile/src/ui/SplitView.tsx` : `SplitView({ pane, showPane, children })` ; `View` en ligne, premier enfant `showPane && split ? <View testID="split.pane" style={{ width: SPLIT_PANE_WIDTH }}>{pane}</View> : null`, second enfant toujours `<View testID="split.detail" style={{ flex: 1 }}>{children}</View>` (même emplacement, research R5) ; séparateur `tokens` entre les deux ; `SafeAreaView` : bords gauche pour le panneau, droit pour le contenu ; T040 passe
+- [X] T045 [US3] Créer `mobile/src/ui/SplitView.tsx` : `SplitView({ pane, showPane, children })` ; `View` en ligne, premier enfant `showPane && split ? <View testID="split.pane" style={{ width: SPLIT_PANE_WIDTH }}>{pane}</View> : null`, second enfant toujours `<View testID="split.detail" style={{ flex: 1 }}>{children}</View>` (même emplacement, research R5) ; séparateur `tokens` entre les deux ; bords sûrs laissés à chaque écran (`Screen` et son `SafeAreaView` natif ne gardent que le recouvrement réel de leur propre cadre : le contenu de droite n'a pas d'inset gauche, revue du 2026-12-02) ; T040 passe
 - [X] T046 [US3] Créer `mobile/src/features/lists/SplitSelection.tsx` : contexte `{ activeId, setDirty(dirty), select(id, open) }` d'après data-model.md (`activeId`, `dirty`, `pendingId`) ; `select` appelle `open()` si `dirty` est faux, sinon pose `pendingId` et rend `ConfirmDialog` (`testID="split.discard-confirm"`, textes `mobile:split.discard*`, `destructive`) ; « Abandonner » → `open()` puis `dirty = false` ; `useSplitSelection()` renvoie un objet neutre hors du contexte (téléphone, portrait : `select` ouvre directement)
 - [X] T047 [US3] `mobile/src/features/items/ItemForm.tsx` : prop `onDirtyChange?(dirty: boolean)` appelée quand le brouillon diffère ou redevient égal à `initial` ; `items/[itemId].tsx` et `items/new.tsx` la branchent sur `useSplitSelection().setDirty`, et remettent `dirty = false` après enregistrement ou suppression
 - [X] T048 [US3] Extraire le contenu de l'onglet Idées de `mobile/app/(app)/lists/[listId]/index.tsx` dans `mobile/src/features/lists/IdeasPane.tsx` (`RejectedAlert`, « Ajouter une idée », `IdeasAccordion`) ; `index.tsx` rend `IdeasPane` dans `ListScreen` hors `split`, et en `split` l'état vide `list.detail-empty` (`Empty` avec `mobile:split.emptyTitle`, `emptyBody` et le bouton `list:addIdea`)
@@ -172,12 +174,91 @@ Chaque phase de user story se termine par une tâche **« Commit de la story »*
 
 ---
 
-## Phase 7: Polish & Cross-Cutting Concerns
+## Phase 7: User Story 5 - Naviguer entre ses listes par une barre latérale (Priority: P1, ajoutée le 2026-12-02)
 
-- [ ] T064 [P] Repasser `grep -rn "useWindowDimensions\|Dimensions.get" mobile/src mobile/app` : seuls `mobile/src/layout/useLayout.ts` et `orientation.ts` lisent la taille ; aucun écran n'écrit de largeur en dur (`maxWidth`, `width:` numériques) hors de `mobile/src/ui/`
+**Goal**: sur tablette, une barre latérale (mes listes, listes suivies, « Mes réservations », « Compte », « Créer une liste », « Suivre une liste ») remplace l'accueil ; posée en paysage, repliée derrière un bouton en portrait et quand une idée est ouverte (research R13–R16, data-model « Zone principale et barre latérale »).
+
+**Independent Test**: quickstart.md, section US5. L'entrée « Mes réservations » mène à un écran qui arrive en US6 : tant qu'il n'existe pas, la tâche T077 ne pose pas l'entrée (elle s'ajoute en T096).
+
+### Tests for User Story 5
+
+- [ ] T069 [P] [US5] Tests de `mobile/src/layout/sidebar.ts` dans `mobile/__tests__/layout/sidebar.test.ts` : `sidebarMode` (téléphone → `none` ; non connecté sur `guest/*` → `none` ; `(auth)/*`, `links/*`, `legal/*`, `change-password` → `none` ; tablette portrait 834×1194 → `collapsed` ; paysage 1194×834 sans idée → `docked` ; même paysage sur `lists/[listId]/items/[itemId]`, `items/new`, `items/transfer`, `guest/[readToken]/reserve`, `guest/[readToken]/gift/[token]` → `collapsed`) ; `mainWidth` (1194 en `docked` → 874, puis `layoutFor` sur 874 → `split` faux et 2 colonnes ; 1376 → 1056 et 3 colonnes ; `collapsed` → largeur de la fenêtre) ; `homeTarget` (« `lastRoute` si la liste ou la liste suivie est encore dans `lists` / `subscriptions`, sinon `/lists/<première liste>`, sinon `/guest/<première liste suivie>`, sinon `null` » ; `lastRoute` d'une liste supprimée ignorée) ; `sidebarSelection` (route → élément mis en évidence : `lists/[listId]/*` → la liste, `guest/[readToken]/*` → la liste suivie si elle l'est, sinon rien, `reservations`, `account`)
+- [ ] T070 [P] [US5] Tests de `SidebarShell` dans `mobile/__tests__/ui/SidebarShell.test.tsx` : l'enfant (un champ avec une saisie) garde la même instance et sa valeur en passant `docked` → `collapsed` → barre ouverte → `docked` (dimensions simulées comme dans `mobile/__tests__/screens/rotation.test.tsx`) ; `sidebar.open` ouvre la barre, `sidebar.scrim` la ferme ; passer en `docked` ferme la surimpression ; en `none`, ni barre ni bande ; `useLayout()` d'un enfant reçoit la largeur de la zone principale
+- [ ] T071 [P] [US5] Tests de la barre dans `mobile/__tests__/features/sidebar.test.tsx` (faux `fetch` de `__tests__/helpers/fetch.ts`, base en mémoire) : sections et lignes d'après `useMyLists` (titres, propriétaire d'une liste suivie par `followedDisplay`), repère `-active` de l'élément de la route, toucher une liste → `dismissAll` puis `replace('/lists/<id>')`, liste suivie → `/guest/<readToken>`, « Compte » → `/account`, « Créer une liste » désactivé sans adresse confirmée et `push('/lists/new')` sinon, « Suivre une liste » → `push('/shared/follow')` ; avec `SplitSelection.dirty`, toucher une liste ouvre `split.discard-confirm` et « Continuer la saisie » ne navigue pas ; hors-ligne, les listes connues s'affichent
+- [ ] T072 [P] [US5] Adapter `mobile/__tests__/screens/lists.test.tsx` : sur tablette, l'accueil redirige vers `homeTarget` (dernière liste lue dans `meta`, puis première liste, puis première liste suivie) et garde l'état vide sans liste ; sur téléphone, rien ne change ; la déconnexion efface `meta.lastListRoute`
+
+### Implementation for User Story 5
+
+- [ ] T073 [US5] Créer `mobile/src/layout/sidebar.ts` (pur, sans import de React Native) : `SIDEBAR_WIDTH = 320`, `SIDEBAR_BAR_HEIGHT = 44`, `type SidebarMode = "none" | "docked" | "collapsed"`, `sidebarMode(layout, { signedIn, segments })` (routes avec barre : `(app)/*`, `guest/*`, `gift/*` ; `detailOpen` : `lists/[listId]/items/*`, `guest/[readToken]/reserve`, `guest/[readToken]/gift/[token]`), `mainWidth(window, mode)`, `homeTarget({ lastRoute, lists, subscriptions })`, `sidebarSelection(segments, params, subscriptions)` ; en-tête de doc qui renvoie à research R14–R16
+- [ ] T074 [US5] `mobile/src/layout/useLayout.ts` : contexte `MainWidth` (`number | undefined`, exporté avec son provider) ; `useLayout()` calcule `layoutFor` sur `{ width: mainWidth ?? window.width, height, fontScale }`, `kind` restant celui de la fenêtre (une zone de 874 sur un iPad reste `tablet`) ; ajuster `mobile/src/layout/layout.ts` si `layoutFor` doit recevoir `kind` à part
+- [ ] T075 [US5] Ajouter les clés de `contracts/layout.md` (« Textes nouveaux » de la barre) à `locales/fr/mobile.json` et `locales/en/mobile.json` : `sidebar.open` « Afficher les listes » / « Show lists », `sidebar.close` « Masquer les listes » / « Hide lists »
+- [ ] T076 [US5] Créer `mobile/src/ui/SidebarShell.tsx` : props `sidebar` (le contenu), `mode`, `children` (le `Stack`) ; `docked` → `[barre 320 | MainWidth.Provider(children)]` en ligne ; `collapsed` → bande de 44 avec le bouton `sidebar.open` (icône et libellé accessible `mobile:sidebar.open`) au-dessus de `children`, barre en `position: absolute` de 320 avec voile `sidebar.scrim` quand elle est ouverte ; `none` → `children` seul ; `children` toujours au même emplacement de l'arbre (research R13, invariant 5) ; état `overlayOpen` remis à `false` au passage en `docked` ou `none`, et exposé par un contexte `useSidebar()` (`close()`) pour que la barre se ferme au choix d'un élément ; marges de sécurité : la barre prend `left` et `top`, la bande prend `top`, sans rien ajouter aux écrans ; couleurs et bordures des tokens de `mobile/src/theme/tokens.ts`, comme les cartes
+- [ ] T077 [US5] Créer `mobile/src/features/sidebar/Sidebar.tsx` (`testID="sidebar"`) : marque `GiftMark` et nom de l'app en tête ; « Mes listes » (`home:mine.title`) puis ses listes, « Listes suivies » (`home:followed.title`) puis les listes suivies, dans une zone qui défile seule ; en bas, « Compte », « Créer une liste » (`home:mine.newList`, désactivé si `useEmailUnverified()`), « Suivre une liste » ; ligne : `ListCover` en petit, titre sur deux lignes au plus (`numberOfLines={2}`), propriétaire d'une liste suivie (`followedDisplay`), `PendingBadge` comme l'accueil ; `testID` de `contracts/layout.md` (`sidebar.list-<listId>`, `sidebar.shared-<readToken>`, suffixe `-active`, `sidebar.account`, `sidebar.new-list`, `sidebar.follow`) ; navigation de research R15 (`router.dismissAll()` puis `router.replace`, `push` pour les deux actions), `useSidebar().close()` après le choix ; avec `SplitSelection.dirty`, `ConfirmDialog` `split.discard-confirm` (textes `split.discard*` existants) avant de naviguer. Si `SplitSelection` n'est pas accessible hors du layout de la liste, remonter l'état `dirty` dans un contexte posé par `SidebarShell` et le faire écrire par `SplitSelectionProvider`
+- [ ] T078 [US5] `mobile/app/_layout.tsx` : envelopper le `Stack` racine dans `SidebarShell` avec `<Sidebar />` et `sidebarMode(useLayout de la fenêtre, { signedIn, segments: useSegments() })` ; `WhatsNew` et `UpdatePrompt` restent au-dessus, hors de la barre
+- [ ] T079 [US5] Dernière liste ouverte : dans `SidebarShell` (ou un petit hook `mobile/src/features/sidebar/useLastListRoute.ts`), écrire `setMeta("lastListRoute", "/lists/<listId>" | "/guest/<readToken>")` quand la route affichée est `lists/[listId]/*` ou une liste suivie `guest/[readToken]/*` ; l'effacer à la déconnexion dans `mobile/src/auth/session.ts` (ajouter `removeMeta` à `mobile/src/offline/snapshot.ts` s'il n'existe pas) ; `ensureUser` vide déjà `meta` pour un autre compte
+- [ ] T080 [US5] `mobile/app/(app)/index.tsx` : sur `tablet`, dès que les listes sont chargées (ou lues du hors-ligne), `Redirect` vers `homeTarget(...)` s'il n'est pas `null` ; sinon l'accueil actuel (état vide) ; téléphone inchangé ; la `Grid` de l'accueil reste (research R19)
+- [ ] T081 [US5] Vérifier que les écrans ouverts depuis une liste (réglages, partage, archives, réservations de la liste, idée en portrait), « Créer une liste » et « Suivre une liste » s'ouvrent dans la zone principale et qu'après création ou abonnement la nouvelle liste est mise en évidence ; corriger `mobile/app/(app)/lists/new.tsx` ou `mobile/app/(app)/shared/follow.tsx` seulement s'ils font un `push` au lieu d'un `replace` vers la liste créée
+- [ ] T082 [US5] Parcours Maestro `mobile/.maestro/flows/029-us5-tablet-sidebar.yaml` (tags `029-us5`, `tablet`) : connexion, `sidebar` visible en paysage avec la liste choisie (`sidebar.list-demo-list-active`), toucher la liste suivie puis « Compte », ouvrir une idée (la barre se replie, `sidebar.open` visible), `setOrientation: PORTRAIT`, `sidebar.open` → choisir une liste → la barre se ferme, retour en paysage
+- [ ] T083 [US5] Retoucher `mobile/.maestro/flows/029-us2-tablet-grid.yaml` (research R19) : ne plus attendre `home.grid-mine` sur iPad, vérifier la grille de la liste choisie par la barre ; et `029-us3-tablet-split.yaml` si l'état vide `list.detail-empty` y est attendu avec un compte connecté (il ne s'affiche plus que sans barre)
+- [ ] T084 [US5] Parcours manuel quickstart.md US5 sur l'iPad 11" (portrait et paysage), l'iPad mini et l'iPhone ; relire la barre à l'œil (fidélité au design, research R11) ; jouer `029-us1..3` et `029-us5` sur l'iPad et la suite téléphone sur l'iPhone
+- [ ] T085 [US5] Commit de la story : vérifications vertes, puis `feat: navigate between lists with a sidebar on tablets (US5)`, sans demander
+
+**Checkpoint** : barre latérale sur tablette ; US1 à US3 intactes ; téléphone inchangé.
+
+---
+
+## Phase 8: User Story 6 - Retrouver ses réservations dans l'app (Priority: P3, ajoutée le 2026-12-02)
+
+**Goal**: « Mes réservations » du compte du site dans l'app : entrée de la barre sur tablette, section du compte sur téléphone, par `GET /me/reservations` (research R17–R18, `contracts/api-me-reservations.md`).
+
+**Independent Test**: quickstart.md, section US6.
+
+### Tests for User Story 6
+
+- [ ] T086 [P] [US6] Test de domaine `tests/domain/my-reservations.test.ts` (base temporaire par `withStore`, `closeStore()` avant de supprimer le dossier) pour `listMyReservations(ctx)` : sans compte → erreur ; compte inactif → refus d'`activeUser` ; ne rend que les réservations dont `userId` est le compte (pas celles d'un autre compte sur la même liste, pas celles faites sans connexion) ; ordre identique à `listMyOffers` ; `itemId` présent ; participation à un cadeau commun avec `groupGift.token`, `status`, `amountCents` (sa part) et `remainingCents` ; prix formaté selon la langue du contexte ; liste dont il ne reste rien → `listReadToken` vide ; mode « Ne pas voir les cadeaux réservés » (020) sur une liste du compte : rien d'autre que ses propres réservations
+- [ ] T087 [P] [US6] Tests de l'app dans `mobile/__tests__/features/my-reservations.test.tsx` : lignes (nom de l'idée, liste, prix, type, `auth:account.offeredAs`, marque `auth:account.offersGroupGift`, `offersAmount`, `offersRemaining` ou `offersGoalReached`), état vide (`auth:account.offersEmpty`), hors-ligne avec un `snapshot` → dernière réponse et bannière, sans `snapshot` → `reservations.offline` ; toucher une réservation → `/guest/<readToken>?item=<itemId>`, un cadeau commun → `/guest/<readToken>/gift/<token>`, `listReadToken` vide → rien ; adapter `mobile/__tests__/screens/account.test.tsx` (section `account.reservations` sur téléphone, absente sur tablette) et `mobile/__tests__/screens/guest-list.test.tsx` (`?item=` met la carte en évidence)
+
+### Implementation for User Story 6
+
+- [ ] T088 [US6] Ajouter `/me/reservations` et le schéma `MyReservation` de `contracts/api-me-reservations.md` à `specs/004-mobile-api/contracts/openapi.yaml`, passer `info.version` de 1.11.0 à 1.12.0
+- [ ] T089 [US6] `src/domain/offrir.ts` : ajouter `itemId: string` à `MyOfferRow` et le remplir dans `listMyOffers` (la page compte du site ne l'affiche pas : sans effet sur elle)
+- [ ] T090 [US6] `src/server/commands/account.ts` : `listMyReservations(ctx: CommandContext)` → `activeUser`, puis `listMyOffers(doc, user.id, intlLocale(ctx.lang))` (ou le champ de langue du contexte), rend `{ ok: true, data: { reservations } } | { ok: false, error }` ; pas de limite de débit (lecture)
+- [ ] T091 [US6] Route `app/api/v1/me/reservations/route.ts` sur le modèle de `app/api/v1/me/export/route.ts` : `withApi` → `commandContext` → `listMyReservations` → `apiJson` / `apiError`, `OPTIONS = apiPreflight`, `runtime = "nodejs"` ; vérifier que `tests/domain/api-contract.test.ts` passe
+- [ ] T092 [US6] `npm --prefix mobile run api:types` (régénère `mobile/src/api/schema.d.ts`, fichier généré)
+- [ ] T093 [US6] Créer `mobile/src/data/reservations.ts` : `useMyReservations()` lit `GET /me/reservations` par le client existant de `mobile/src/api/`, garde la réponse dans `snapshot` sous la clé `me/reservations` et la relit hors-ligne (même modèle que les autres lectures de `mobile/src/data/`), avec `refresh`
+- [ ] T094 [US6] Ajouter `reservations.offline` (« Vos réservations s'afficheront au retour de la connexion. » / « Your reservations will show once you're back online. ») à `locales/fr/mobile.json` et `locales/en/mobile.json`
+- [ ] T095 [US6] Créer `mobile/src/features/account/MyReservations.tsx` : une carte par réservation avec les informations et les textes `auth:account.offers*` du site (`app/account/page.tsx`, section « Mes réservations »), composants de `mobile/src/ui/` (`Card`, `Badge`, `Text`, `Empty`), `testID` `reservations.item-<reservationId>`, `reservations.empty`, `reservations.offline` ; toucher une ligne ouvre la cible de data-model.md (« Réservation du compte ») ; montants par `mobile/src/domain/price` ou le module partagé déjà utilisé par l'app pour les prix
+- [ ] T096 [US6] Écran `mobile/app/(app)/reservations.tsx` (`testID="reservations.screen"`, `Screen width="content"`, titre `auth:account.offers` et indication `auth:account.offersHint`, tirer pour rafraîchir) ; entrée « Mes réservations » (`sidebar.reservations`) dans `mobile/src/features/sidebar/Sidebar.tsx`, entre les listes suivies et « Compte », et `reservations` dans `sidebarSelection` de `mobile/src/layout/sidebar.ts`
+- [ ] T097 [US6] `mobile/app/(app)/account.tsx` : section « Mes réservations » (`testID="account.reservations"`) en bas sur `phone` seulement, avec `MyReservations`
+- [ ] T098 [US6] `mobile/app/guest/[readToken]/index.tsx` : paramètre `item` → faire défiler jusqu'à la carte de l'idée et la mettre en évidence avec le repère de la carte active (`guest.item-<index>-active`) ; sans effet si l'idée n'est plus dans la liste
+- [ ] T099 [P] [US6] Parcours Maestro `mobile/.maestro/flows/029-us6-my-reservations.yaml` (tag `029-us6`, téléphone) : connexion avec un compte de démo qui a des réservations, Compte → `account.reservations`, une réservation visible, la toucher → la liste invitée ; si la base de démo n'a pas de réservation faite avec un compte, en ajouter une dans `scripts/create-demo-data.mjs` (comptes `@example.test` seulement)
+- [ ] T100 [P] [US6] Parcours Maestro `mobile/.maestro/flows/029-us6-tablet-reservations.yaml` (tags `029-us6`, `tablet`) : `sidebar.reservations` → `reservations.screen`, toucher une participation à un cadeau commun → l'écran du cadeau
+- [ ] T101 [US6] Parcours manuel quickstart.md US6 (comparaison avec la page compte du site, SC-009) sur l'iPad et l'iPhone
+- [ ] T102 [US6] Commit de la story : vérifications vertes, puis `feat: show my reservations in the app, in the sidebar on tablets and in the account on phones (US6)`, sans demander
+
+**Checkpoint** : « Mes réservations » sur tablette et téléphone ; l'API passe en 1.12.0 (déployer le site avant l'app).
+
+---
+
+## Phase 9: User Story 4 (reprise) - Captures avec la barre latérale
+
+**Goal**: les captures tablette montrent l'interface finale (research R19).
+
+- [ ] T103 [US4] `mobile/.maestro/screenshots/store-tablet.yaml` : en paysage, barre et liste ; liste et idée côte à côte ; « Mes réservations » ; liste vue en invité ; cadeau commun ; en portrait, la liste (barre repliée) et une nouvelle idée
+- [ ] T104 [US4] Mettre à jour la section captures de `mobile/.maestro/README.md` (écrans des captures tablette) et `mobile/.maestro/exclusions.md` si la ligne US4 nomme les écrans
+- [ ] T105 [US4] Refaire les captures (quickstart.md US4) dans `tmp/store-screenshots/`, en fr et en en, sur iPad 13" et « Pixel Tablet », et les relire à l'œil ; elles remplacent celles de T062
+- [ ] T106 [US4] Commit : vérifications vertes, puis `chore: retake the tablet store screenshots with the sidebar (US4)`, sans demander
+
+---
+
+## Phase 10: Polish & Cross-Cutting Concerns
+
+- [X] T064 [P] Repasser `grep -rn "useWindowDimensions\|Dimensions.get" mobile/src mobile/app` : seuls `mobile/src/layout/useLayout.ts` et `orientation.ts` lisent la taille ; aucun écran n'écrit de largeur en dur (`maxWidth`, `width:` numériques) hors de `mobile/src/ui/`
 - [ ] T065 [P] Vérifier sur l'émulateur Android téléphone que l'écran de lancement tenu en paysage passe en portrait sans saut gênant (risque du plan) ; noter le résultat dans `specs/029-tablet-layout/quickstart.md`
 - [ ] T066 Mettre à jour le ticket WISH-32 dans Plane (par l'agent `regis`) : état et lien vers la branche, sans changer sa priorité
-- [ ] T067 Repasser tout quickstart.md (US1 à US4) sur iPad, « Pixel Tablet » et iPhone ; jouer la suite e2e complète sur l'iPhone et les parcours `tablet` sur l'iPad
+- [ ] T067 Repasser tout quickstart.md (US1 à US6) sur iPad, « Pixel Tablet » et iPhone ; jouer la suite e2e complète sur l'iPhone et les parcours `tablet` sur l'iPad
+- [ ] T107 [P] Repasser le contrôle de T064 avec la barre : seuls `mobile/src/layout/useLayout.ts`, `orientation.ts` et `mobile/src/ui/SidebarShell.tsx` (par `useLayout`) lisent la taille ; aucune largeur en dur dans `mobile/src/features/sidebar/` ni dans les écrans
+- [ ] T108 Noter dans `README.md` ou la note de sortie que l'app 029 demande l'API 1.12.0 (site déployé avant l'envoi de l'app aux stores)
 - [ ] T068 Commit Polish (s'il y a des changements) : vérifications vertes, puis `chore: tablet layout polish`, sans demander
 
 ---
@@ -192,6 +273,9 @@ Chaque phase de user story se termine par une tâche **« Commit de la story »*
 - **US2 (Phase 4)** : après US1 (s'appuie sur `Screen` `width` et le lanceur e2e tablette).
 - **US3 (Phase 5)** : après US2 (le panneau réutilise `Grid` avec `contentWidth`).
 - **US4 (Phase 6)** : après US3 (les captures montrent le côte à côte) ; peut se faire après US2 seulement si US3 est reportée, en retirant l'écran paysage de `store-tablet.yaml`.
+- **US5 (Phase 7)** : après US3 (la barre se replie pour le côte à côte, lit `SplitSelection`). T073 → T074 → T076 → T077 → T078 ; T079 et T080 après T073 ; T082–T083 après T078.
+- **US6 (Phase 8)** : après US5 pour l'entrée de la barre (T096) ; la partie serveur (T086, T088–T091) peut commencer en parallèle de US5. T088 avec T091 (le test de contrat exige les deux) ; T092 après T088 ; T093 après T092 ; T095 après T093–T094.
+- **US4 reprise (Phase 9)** : après US5 et US6.
 - **Polish** : après les stories voulues.
 
 ### Within Each User Story
@@ -205,6 +289,8 @@ Chaque phase de user story se termine par une tâche **« Commit de la story »*
 - US1 : T012, T013, T014 ensemble ; puis T018, T019, T020 ensemble après T016.
 - US2 : T027, T028 ensemble ; T031, T032, T033 ensemble après T029.
 - US3 : T040–T043 ensemble ; T051 et T052 en parallèle après T045–T046.
+- US5 : T069, T070, T071, T072 ensemble.
+- US6 : T086 et T087 ensemble ; la partie serveur (T086, T088–T091) en parallèle de US5 ; T099 et T100 ensemble.
 
 ---
 
@@ -236,6 +322,9 @@ Task: "Home in a Grid: mobile/app/(app)/index.tsx"
 2. US2 → grilles.
 3. US3 → côte à côte (peut être reporté, voir la question ouverte de la spec).
 4. US4 → captures, avant l'envoi aux stores.
+5. US5 → barre latérale : l'interface propre à l'iPad (mise à jour du 2026-12-02), prioritaire sur l'envoi aux stores.
+6. US6 → « Mes réservations » (site déployé d'abord : API 1.12.0).
+7. US4 reprise → captures avec la barre, puis envoi aux stores.
 
 ---
 

@@ -1,6 +1,6 @@
 # Contrat de mise en page de l'app (029)
 
-Contrat d'interface de l'app mobile : ce que chaque écran affiche selon la mise en page (data-model.md), les adresses, et les `testID` que visent les parcours Maestro. Aucune route de l'API ne change ; le contrat OpenAPI (`specs/004-mobile-api/contracts/openapi.yaml`) n'est pas touché.
+Contrat d'interface de l'app mobile : ce que chaque écran affiche selon la mise en page (data-model.md), les adresses, et les `testID` que visent les parcours Maestro. Seule l'US6 ajoute une route d'API, en lecture : `contracts/api-me-reservations.md`.
 
 ## Orientations
 
@@ -13,7 +13,7 @@ Contrat d'interface de l'app mobile : ce que chaque écran affiche selon la mise
 
 | Écran (route) | `phone` | `tablet` | `tablet` + `split` |
 |---------------|---------|----------|--------------------|
-| Accueil `(app)/index` | une colonne | cartes des listes en grille, par section | idem `tablet` |
+| Accueil `(app)/index` | une colonne | redirige vers la cible de FR-024 ; état vide si aucune liste (barre repliée) | redirige ; état vide si aucune liste (barre posée) |
 | Idées `(app)/lists/[listId]` | une colonne | idées en grille par catégorie | panneau gauche = idées (une colonne) ; droite = état vide `list.detail-empty` |
 | Idée `…/items/[itemId]`, `…/items/new`, `…/items/transfer` | plein écran | plein écran, largeur `form` | panneau gauche = idées, carte active mise en évidence ; droite = l'écran |
 | Archives, Réservations | une colonne | grille | idem `tablet` (pas de panneau) |
@@ -59,3 +59,59 @@ Toutes les adresses existantes restent valides ; `guest/[readToken]/gift/[token]
 | `split.discardKeep` | Continuer la saisie | Keep editing |
 
 L'état vide de la liste invitée réutilise `split.emptyTitle` avec un texte sans « Ajouter » ; l'état vide de sa propre liste ajoute le bouton existant `list:addIdea`.
+
+## Barre latérale (US5, mise à jour du 2026-12-02)
+
+Modes : `data-model.md` (« Zone principale et barre latérale »). Toutes les mises en page de la table « Écrans » se calculent sur la zone principale, pas sur la fenêtre.
+
+| Mode | Disposition |
+|------|-------------|
+| `none` | comme avant la barre |
+| `docked` | `[barre 320 | zone principale]` |
+| `collapsed` | `[bande de 44 avec sidebar.open] / [zone principale]` ; barre ouverte : 320 en surimpression à gauche, voile sur le reste |
+
+Contenu de la barre, de haut en bas : marque et nom de l'app ; « Mes listes » (`home:mine.title`) et ses listes ; « Listes suivies » et ses listes ; puis, en bas, « Mes réservations », « Compte », « Créer une liste », « Suivre une liste ».
+
+| Élément | Cible (pile remise à zéro) |
+|---------|------------------------------|
+| une de ses listes | `/lists/<listId>` |
+| une liste suivie | `/guest/<readToken>` |
+| « Mes réservations » | `/reservations` (nouvelle route, `(app)/reservations`) |
+| « Compte » | `/account` |
+| « Créer une liste » | push `/lists/new` |
+| « Suivre une liste » | push `/shared/follow` |
+
+| Écran | `phone` | `tablet` |
+|-------|---------|----------|
+| Mes réservations `(app)/reservations` (nouvelle) | aucun bouton n'y mène | largeur `content`, une carte par réservation |
+| Compte `(app)/account` | section « Mes réservations » en bas | sans la section (elle est dans la barre) |
+
+Invariants ajoutés :
+
+5. Le `Stack` racine reste au même emplacement de l'arbre quel que soit le mode de la barre ; changer de mode ne remonte aucun écran.
+6. L'élément mis en évidence dans la barre se déduit de la route affichée.
+7. Toucher un élément de la barre avec une saisie non enregistrée passe par `split.discard-confirm`.
+
+### `testID` nouveaux
+
+| `testID` | Où |
+|----------|----|
+| `sidebar` | la barre (posée ou ouverte) |
+| `sidebar.open` | bouton de la bande du haut |
+| `sidebar.scrim` | voile de la barre ouverte par-dessus |
+| `sidebar.list-<listId>` / `sidebar.shared-<readToken>` | ligne d'une liste / d'une liste suivie |
+| `sidebar.list-<listId>-active` / `sidebar.shared-<readToken>-active` | repère de la ligne choisie |
+| `sidebar.reservations`, `sidebar.account`, `sidebar.new-list`, `sidebar.follow` | éléments du bas |
+| `reservations.screen`, `reservations.empty`, `reservations.offline` | écran « Mes réservations » |
+| `reservations.item-<reservationId>` | une réservation |
+| `account.reservations` | section du compte sur téléphone |
+
+### Textes nouveaux (`locales/{fr,en}/mobile.json`)
+
+| Clé | fr | en |
+|-----|----|----|
+| `sidebar.open` | Afficher les listes | Show lists |
+| `sidebar.close` | Masquer les listes | Hide lists |
+| `reservations.offline` | Vos réservations s'afficheront au retour de la connexion. | Your reservations will show once you're back online. |
+
+« Mes réservations » et ses textes reprennent `auth:account.offers*` (site) ; « Compte », « Mes listes », « Listes suivies » (`home:followed.title`), « Créer une liste », « Suivre une liste » reprennent les clés de l'accueil et du compte de l'app.

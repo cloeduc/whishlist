@@ -123,3 +123,96 @@ Tests : saisie dans `ItemForm` puis changement de 834×1194 à 1194×834 et reto
 ## R12. Sortie
 
 **Decision** : la feature apporte une dépendance native (`expo-screen-orientation`) et change l'`Info.plist` : nouvelle version de l'app par les stores (pas de mise à jour à distance). Numéro de version décidé à la sortie, après 1.2.x (la feature n'y touche pas). L'App Store demande les captures iPad dès le premier envoi avec `supportsTablet: true`.
+
+---
+
+# Mise à jour du 2026-12-02 : barre latérale (US5) et « Mes réservations » (US6)
+
+Constat relevé dans le code le 2026-12-02 :
+
+- Les listes suivies s'ouvrent sur `guest/[readToken]`, une route **de premier niveau**, hors du groupe `(app)` ; le cadeau commun par lien est aussi de premier niveau (`gift/[token]`). Une barre posée dans `(app)/_layout.tsx` disparaîtrait donc en ouvrant une liste suivie.
+- `Screen` et `ScreenList` posent leurs marges de sécurité avec le `SafeAreaView` natif de `react-native-safe-area-context`, qui mesure le recouvrement réel de la vue : une vue placée à droite d'une barre ou sous une bande n'a pas de marge gauche ou haute en double.
+- La base locale a déjà une table `meta` (clé → valeur) et une table `snapshot` (réponses gardées pour le hors-ligne) ; `ensureUser` les vide quand un autre compte se connecte.
+- Le site calcule « Mes réservations » par `listMyOffers(doc, userId, locale)` (`src/domain/offrir.ts`) et l'affiche dans `app/account/page.tsx` avec les textes `auth:account.offers*`. L'API n'a aucune route équivalente ; `MyOfferRow` ne porte pas l'identifiant de l'idée.
+- Les cartes de la liste invitée n'ont pas d'écran de détail : une idée s'y lit et s'y réserve depuis sa carte.
+
+## R13. Où vit la barre
+
+**Decision** : un composant `mobile/src/ui/SidebarShell.tsx` enveloppe le `Stack` **racine** (`mobile/app/_layout.tsx`) : `[barre | Stack]` en ligne quand la barre est posée, `[Stack]` seul sinon, avec la barre en surimpression quand elle est ouverte. Le `Stack` reste toujours au même emplacement de l'arbre (la barre est un frère qui vaut `null` ou se place en `position: absolute`), même principe que `SplitView` (R5) : poser, replier ou ouvrir la barre ne remonte jamais l'écran affiché ni sa saisie (FR-004). Le contenu de la barre est `mobile/src/features/sidebar/Sidebar.tsx`.
+
+La barre n'apparaît que si la personne est connectée et que la route affichée en fait partie : `(app)/*`, `guest/*` et `gift/*`. Elle est absente des écrans de connexion, de changement de mot de passe, des pages juridiques, des liens en cours de traitement (`links/*`) et pour un invité sans compte.
+
+**Rationale** : une seule barre pour les listes, les listes suivies et le cadeau commun, sans déplacer de routes (les adresses, les liens universels et les parcours e2e ne changent pas).
+
+**Alternatives considered** : le `Drawer` d'Expo Router (déjà écarté en R5 : il impose sa navigation et son historique, et ne couvre pas les routes de premier niveau sans les déplacer) ; déplacer `guest/` et `gift/` dans `(app)` (casse les liens publics ouverts sans compte) ; une barre par écran (dupliquée, remontée à chaque navigation).
+
+## R14. Modes de la barre et largeur de la zone principale
+
+**Decision** : une fonction pure `sidebarMode(layout, { signedIn, route, detailOpen })` dans `mobile/src/layout/sidebar.ts` rend :
+
+| Mode | Condition | Effet |
+|------|-----------|-------|
+| `none` | `phone`, ou pas connecté, ou route hors barre (R13) | comme aujourd'hui |
+| `docked` | `tablet` et `split` (≥ 960, paysage) et aucune idée ouverte | barre de 320 à gauche, zone principale à droite |
+| `collapsed` | `tablet`, sinon | zone principale sur toute la largeur, bande du haut avec le bouton qui ouvre la barre par-dessus |
+
+`detailOpen` est vrai sur `lists/[listId]/items/*` et `guest/[readToken]/{reserve,gift/[token]}` (le même ensemble « détail » que `detailRoute`, R5, sans l'onglet Idées). Une idée ouverte en paysage replie donc la barre (FR-018b) ; la fermer la repose.
+
+La largeur de la zone principale (fenêtre − 320 quand la barre est posée) est transmise par un contexte `MainWidth` que lit `useLayout()` : les grilles, les largeurs de lecture et le côte à côte se calculent sur la zone principale et non sur la fenêtre. Exemples : iPad 11" paysage (1194) → zone de 874, 2 colonnes ; iPad 13" paysage (1376) → 1056, 3 colonnes ; portrait 834 → barre repliée, 2 colonnes.
+
+Barre en surimpression (`collapsed`, ouverte) : 320 de large, voile sur le reste ; elle se ferme au choix d'un élément, au toucher du voile, ou en passant en `docked` (rotation). Pas de `Modal` (la barre reste dans l'arbre, R7 ne s'applique pas).
+
+Bande du haut (`collapsed`) : 44 de haut, bouton `sidebar.open` à gauche, posée par `SidebarShell` au-dessus du `Stack`. Les écrans n'ont rien à ajouter.
+
+Toutes les tablettes ont la barre (posée ou repliée) : il n'existe pas de largeur de tablette (≥ 600) sans barre. L'accueil en grille ne sert donc plus qu'en `phone`, et sur tablette seulement à l'état vide (R16). FR-021 (« fenêtre trop étroite ») correspond à `phone`.
+
+**Rationale** : même seuil que le côte à côte (une barre posée sous 960 laisserait moins de 640 à la zone principale) ; la règle de FR-018b se lit dans la fonction pure, testée sans rendu.
+
+**Alternatives considered** : barre posée aussi en portrait sur iPad 13" (1032 de large) : zone principale de 712, une grille de 2 serrée, et un comportement différent selon la taille d'iPad pour la même orientation ; trois colonnes (écarté par l'utilisatrice).
+
+## R15. Navigation depuis la barre et mise en évidence
+
+**Decision** :
+
+- Toucher un élément de la barre **remet la pile à zéro** sur sa cible (`router.dismissAll()` puis `router.replace(cible)`) : une liste `/lists/<id>`, une liste suivie `/guest/<readToken>`, `/reservations`, `/account`. L'historique ne s'allonge pas d'une liste à l'autre ; les écrans ouverts depuis une liste (réglages, partage, archives, idée en portrait) s'empilent au-dessus, comme aujourd'hui.
+- « Créer une liste » et « Suivre une liste » poussent `/lists/new` et `/shared/follow` dans la zone principale ; après la création ou l'abonnement, ces écrans font déjà un `replace` vers la liste, que la barre met alors en évidence.
+- Avec une saisie non enregistrée dans la zone principale (`SplitSelection.dirty`, R6), toucher un autre élément de la barre ouvre `split.discard-confirm` d'abord (US3, scénario 10).
+- Élément mis en évidence : déduit de la route (`useSegments` + paramètres), jamais gardé à part : `lists/[listId]/*` → la liste, `guest/[readToken]/*` → la liste suivie (si elle l'est), `reservations` → « Mes réservations », `account` → « Compte ».
+- Contenu de la barre : `useMyLists()` (même source que l'accueil, donc mêmes mises à jour, même hors-ligne, mêmes badges d'attente), plus « Mes réservations », « Compte », « Créer une liste » (désactivé sans adresse confirmée, comme l'accueil), « Suivre une liste ». Les listes défilent seules ; « Mes réservations », « Compte » et les deux actions restent en bas de la barre.
+- Une ligne de liste : `ListCover` en petit, titre sur deux lignes au plus, propriétaire pour une liste suivie (`followedDisplay`, comme l'accueil).
+
+**Rationale** : un seul toucher change de liste (SC-007) ; la mise en évidence ne peut pas se désynchroniser de l'écran.
+
+## R16. Accueil sur tablette et dernière liste ouverte
+
+**Decision** :
+
+- `(app)/index.tsx` sur `tablet` : dès que les listes sont chargées (ou lues du hors-ligne), `Redirect` vers la cible de FR-024, calculée par une fonction pure `homeTarget({ lastRoute, lists, subscriptions })` dans `mobile/src/layout/sidebar.ts` : la dernière liste ouverte si elle existe encore, sinon la première de ses listes, sinon la première liste suivie, sinon `null` → l'accueil actuel s'affiche (état vide avec « Créer une liste » et « Suivre une liste »).
+- Dernière liste ouverte : `SidebarShell` écrit `meta.lastListRoute` (`/lists/<id>` ou `/guest/<readToken>`) quand la route affichée est une liste ou une liste suivie. `ensureUser` vide `meta` à la connexion d'un autre compte ; la déconnexion l'efface aussi (`removeMeta`), pour l'écran de connexion suivant.
+- Liste choisie qui disparaît (FR-025) : la barre se met à jour par `useMyLists` ; l'écran de la liste supprimée ou quittée fait déjà un retour à l'accueil, qui redirige alors vers la nouvelle cible.
+
+## R17. « Mes réservations » : API
+
+**Decision** :
+
+- Nouvelle opération `GET /me/reservations` (`getMyReservations`), décrite d'abord dans `specs/004-mobile-api/contracts/openapi.yaml` (voir `contracts/api-me-reservations.md`), route `app/api/v1/me/reservations/route.ts` : `withApi` → commande `listMyReservations(ctx)` dans `src/server/commands/account.ts` (`activeUser`, pas de limite de débit : lecture) → `apiJson({ reservations })`.
+- La commande appelle `listMyOffers(doc, user.id, intlLocale(ctx.lang))` : mêmes lignes, même ordre, même prix formaté que le site (FR-027, SC-009). `MyOfferRow` gagne `itemId` (utile au site pour rien, mais sans effet sur lui) pour ouvrir l'idée depuis l'app (FR-029).
+- Droits : seules les réservations dont `userId` est le compte (déjà la règle de `listMyOffers`), donc le mode « Ne pas voir les cadeaux réservés » (020) est respecté sans rien ajouter. Pas de `readToken` d'une liste inaccessible : `listReadToken` est vide si la liste a été supprimée, et l'app n'ouvre alors rien.
+- Tests de domaine : `tests/domain/my-reservations.test.ts` (compte requis, compte inactif refusé, ne renvoie que ses réservations, cadeau commun avec part et reste, liste supprimée), et `tests/domain/api-contract.test.ts` vérifie la route.
+
+**Alternatives considered** : calculer la liste dans l'app à partir des listes suivies (l'app ne connaît pas les réservations faites sur des listes non suivies ni par le site) ; ajouter les réservations à `GET /me` (alourdit chaque lecture du compte).
+
+## R18. « Mes réservations » : app
+
+**Decision** :
+
+- Composant `mobile/src/features/account/MyReservations.tsx`, une carte par réservation, mêmes informations et mêmes textes que la section du site (`auth:account.offers*`, déjà dans `locales/`), cartes de `mobile/src/ui/`.
+- Tablette : route `mobile/app/(app)/reservations.tsx` (écran complet, largeur `content`), entrée de la barre. Téléphone : section en bas de `(app)/account.tsx`, comme sur le site (FR-028). La route existe aussi sur téléphone mais aucun bouton n'y mène.
+- Données : `mobile/src/data/reservations.ts` lit `GET /me/reservations` et garde la réponse dans `snapshot` (`me/reservations`) ; hors-ligne, la dernière réponse s'affiche avec la bannière hors-ligne habituelle, ou `mobile:reservations.offline` s'il n'y en a pas.
+- Toucher une réservation (FR-029) : cadeau commun → `/guest/<readToken>/gift/<token>` ; sinon → `/guest/<readToken>?item=<itemId>` : la liste invitée fait défiler jusqu'à la carte et la met en évidence avec le repère existant de la carte active (`guest.item-<index>-active`). Liste inaccessible : l'écran d'accès refusé (026) s'affiche, comme pour tout lien.
+
+## R19. Retouches des tranches faites
+
+- **US2** : l'accueil garde sa `Grid` (sans effet en `phone`) ; le parcours `029-us2` ne vérifie plus `home.grid-*` sur iPad (l'accueil y redirige vers une liste) mais la grille de la liste choisie.
+- **US3** : rien à changer dans `SplitView` ni `detailRoute`. Comme `useLayout()` lit la largeur de la zone principale (R14), une liste ouverte avec la barre posée a une zone de 874 sur un iPad 11" : `split` est faux, la grille s'affiche seule, sans panneau ni état vide. Ouvrir une idée replie la barre : la zone reprend toute la fenêtre, `split` redevient vrai et le côte à côte de R5 s'affiche. Enregistrer ou fermer l'idée ramène à l'onglet Idées, la barre se repose. L'état vide « Choisissez une idée » ne s'affiche donc plus que sans barre : invité sans compte en paysage. Le bouton de la bande du haut rouvre la barre par-dessus le côte à côte.
+- **US4** : `store-tablet.yaml` refait les captures avec la barre (accueil = barre + liste, liste et idée côte à côte, « Mes réservations », liste invitée, cadeau commun) ; les captures tablette déjà produites sont remplacées. Parcours nouveaux `029-us5-tablet-sidebar.yaml` (tags `029-us5`, `tablet`) et `029-us6-my-reservations.yaml` (tag `029-us6`, joué sur téléphone : section du compte) plus `029-us6-tablet-reservations.yaml` (tags `029-us6`, `tablet`).
