@@ -6,7 +6,9 @@ import {
   type AccountDeletionPreview,
   type AccountExport,
 } from "../../domain/account";
+import { listMyOffers, type MyOfferRow } from "../../domain/offrir";
 import { verifyPassword } from "../../domain/passwords";
+import { intlLocale } from "../../i18n/config";
 import { readDocument, updateDocument } from "../../store/db";
 import { rateLimitForIp } from "../rate-limit";
 import { activeUser, type CommandContext, type CommandResult } from "./context";
@@ -48,4 +50,14 @@ export async function exportOwnAccount(ctx: CommandContext): Promise<CommandResu
   const data = exportAccount(await readDocument(), active.user.id, { origin: ctx.origin, locale: ctx.locale });
   if (!data) return { ok: false, error: "accountMissing" };
   return { ok: true, data };
+}
+
+/**
+ * « Mes réservations » for the app (029, US6): the rows of the site's account page, same order, prices in
+ * the request's language. Only the account's own reservations, so surprise mode (020) hides nothing more.
+ */
+export async function listMyReservations(ctx: CommandContext): Promise<CommandResult<{ reservations: MyOfferRow[] }>> {
+  const active = activeUser(ctx);
+  if (!active.ok) return active;
+  return { ok: true, reservations: listMyOffers(await readDocument(), active.user.id, intlLocale(ctx.locale)) };
 }

@@ -1,4 +1,4 @@
-import { router, type Href } from "expo-router";
+import type { Href } from "expo-router";
 import { useCallback, useState } from "react";
 import { Linking, View } from "react-native";
 import { useTranslation } from "react-i18next";
@@ -8,6 +8,8 @@ import { groupGiftSummaryText } from "../../../../src/site/group-gift-text";
 import type { Schemas } from "@/api/client";
 import { currentLocale, intlLocale } from "@/i18n";
 import { useServerAction } from "@/features/errors";
+import { TestMarker } from "@/ui/TestMarker";
+import { activeCardStyle, useOpenDetail, useSplitSelection } from "@/features/lists/SplitSelection";
 import { useOnline } from "@/network";
 import { tokens } from "@/theme/tokens";
 import { Alert } from "@/ui/Alert";
@@ -19,6 +21,7 @@ import { Stars } from "@/ui/Stars";
 import { Text } from "@/ui/Text";
 
 import { cancelGuestReservation } from "./api";
+import { giftKey } from "./GuestListContext";
 
 /** Only web links open: an idea's address comes from the list, not from this phone (011). */
 export function webUrl(url: string | null): string | null {
@@ -36,7 +39,10 @@ export function GuestItemCard({
   list,
   item,
   onCancelled,
+  highlighted = false,
 }: {
+  /** Opened from « Mes réservations » (029, FR-029): framed like the idea open on the right. */
+  highlighted?: boolean;
   index: number;
   readToken: string;
   list: Schemas["PublicList"];
@@ -49,6 +55,10 @@ export function GuestItemCard({
   const person = list.people.find((entry) => entry.id === item.personId)?.label ?? "";
   const link = webUrl(item.url);
   const gift = item.groupGift ?? null;
+  const selection = useSplitSelection();
+  const open = useOpenDetail();
+  const active =
+    highlighted || (selection.split && (selection.activeId === item.id || (gift !== null && selection.activeId === giftKey(gift.token))));
   const cancel = useServerAction(
     useCallback(async () => {
       if (!item.reservationId) return;
@@ -58,7 +68,8 @@ export function GuestItemCard({
   );
 
   return (
-    <Card testID={`guest.item-${index}`}>
+    <Card testID={`guest.item-${index}`} style={active ? activeCardStyle : undefined}>
+      {active ? <TestMarker testID={`guest.item-${index}-active`} /> : null}
       <CardHeader
         action={
           item.priceLabel ? (
@@ -94,7 +105,7 @@ export function GuestItemCard({
               }
               variant={gift.mine ? "neutral" : "default"}
               size="sm"
-              onPress={() => router.push(`/gift/${gift.token}` as Href)}
+              onPress={() => open(giftKey(gift.token), `/guest/${readToken}/gift/${gift.token}` as Href)}
             />
           ) : item.mine && item.reservationId ? (
             <Button
@@ -111,7 +122,7 @@ export function GuestItemCard({
               title={t("iOffer")}
               accessibilityLabel={t("iOfferAria", { name: item.name })}
               size="sm"
-              onPress={() => router.push(`/guest/${readToken}/reserve?itemId=${encodeURIComponent(item.id)}` as Href)}
+              onPress={() => open(item.id, `/guest/${readToken}/reserve?itemId=${encodeURIComponent(item.id)}` as Href)}
             />
           )}
           {link ? (

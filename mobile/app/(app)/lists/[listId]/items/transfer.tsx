@@ -76,7 +76,7 @@ function Transfer({ list, item }: { list: ViewList; item: ViewItem }) {
 
   if (!loaded) return <LiveGiftMark />;
   return (
-    <Screen testID="item-transfer.screen">
+    <Screen width="form" testID="item-transfer.screen">
       <BackLink fallback={`/lists/${list.id}/items/${item.id}`} />
       <Card>
         <CardHeader>
@@ -160,7 +160,7 @@ export default function TransferScreen() {
   const item = list.items.find((entry) => entry.id === itemId);
   if (!item) {
     return (
-      <Screen>
+      <Screen width="form">
         <BackLink fallback={`/lists/${listId}`} />
         <Empty title={t("itemMissing")} />
       </Screen>

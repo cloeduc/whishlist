@@ -7,6 +7,7 @@ import { draftOf, fixableInForm } from "@/features/items/draft";
 import { ItemForm } from "@/features/items/ItemForm";
 import { useItemSave } from "@/features/items/useItemSave";
 import { useList } from "@/features/lists/ListContext";
+import { useSplitSelection } from "@/features/lists/SplitSelection";
 import type { ViewItem } from "@/offline/optimistic";
 import { BackLink } from "@/ui/BackLink";
 import { Button } from "@/ui/Button";
@@ -28,9 +29,10 @@ function EditItem({ listId, item }: { listId: string; item: ViewItem }) {
     errorCode: fixable ? item.rejected?.errorCode : null,
   });
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const { setDirty } = useSplitSelection();
   if (!list) return null;
   return (
-    <Screen testID="item-form.screen">
+    <Screen width="form" testID="item-form.screen">
       <BackLink fallback={`/lists/${listId}`} />
       <Card>
         <CardHeader>
@@ -45,6 +47,7 @@ function EditItem({ listId, item }: { listId: string; item: ViewItem }) {
             busy={save.busy}
             submitLabel={t("form.save")}
             onSubmit={(draft) => void save.submit(draft)}
+            onDirtyChange={setDirty}
           />
           <Button
             testID="item-form.transfer"
@@ -83,7 +86,7 @@ export default function ItemScreen() {
   const item = list.items.find((entry) => entry.id === itemId);
   if (!item) {
     return (
-      <Screen>
+      <Screen width="form">
         <BackLink fallback={`/lists/${listId}`} />
         <Empty title={t("itemMissing")} />
       </Screen>

@@ -1,9 +1,10 @@
-import { router } from "expo-router";
 import { ArchiveIcon } from "lucide-react-native";
 import { View } from "react-native";
 import { useTranslation } from "react-i18next";
 
 import { patchItem } from "@/data/items";
+import { TestMarker } from "@/ui/TestMarker";
+import { activeCardStyle, useOpenDetail, useSplitSelection } from "@/features/lists/SplitSelection";
 import type { ViewItem, ViewList } from "@/offline/optimistic";
 import { useTheme } from "@/theme/ListTheme";
 import { tokens } from "@/theme/tokens";
@@ -26,12 +27,20 @@ export function ItemCard({ list, item }: { list: ViewList; item: ViewItem }) {
   const { t } = useTranslation("list");
   const palette = useTheme();
   const person = list.people.find((entry) => entry.id === item.personId)?.label ?? "";
-  const edit = () => router.push(`/lists/${list.id}/items/${item.id}`);
+  const selection = useSplitSelection();
+  const openDetail = useOpenDetail();
+  const active = selection.split && selection.activeId === item.id;
+  const edit = () => openDetail(item.id, `/lists/${list.id}/items/${item.id}`);
   const categories = [...list.categories].sort((a, b) => a.sortOrder - b.sortOrder);
 
   return (
     <View style={{ gap: tokens.space[2] }}>
-      <Shadow testID={`list.item-${item.id}`} style={{ backgroundColor: palette.background, padding: tokens.space[3], gap: tokens.space[2] }}>
+      <Shadow
+        testID={`list.item-${item.id}`}
+        // The idea open on the right is framed thicker in the pane (029).
+        style={{ backgroundColor: palette.background, padding: tokens.space[3], gap: tokens.space[2], ...(active ? activeCardStyle : null) }}
+      >
+        {active ? <TestMarker testID={`list.item-${item.id}-active`} /> : null}
         <Text>{item.name}</Text>
         {item.description ? (
           <Text size="sm" color={tokens.colors.mutedForeground} numberOfLines={3} testID="item-card.description">

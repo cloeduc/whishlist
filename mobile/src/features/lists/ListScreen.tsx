@@ -80,6 +80,8 @@ export function ListScreen({ tab, children }: { tab: ListTab; children: (list: V
   return (
     <Screen
       testID="list.screen"
+      // Ideas, archives and reservations are grids on a tablet; sharing and settings keep a reading width (029).
+      width={tab === "partage" || tab === "reglages" ? "content" : "wide"}
       header={<OfflineBanner fetchedAt={fetchedAt} pendingCount={pendingCount} />}
       onRefresh={() => void refresh()}
       refreshing={refreshing}

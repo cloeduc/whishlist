@@ -11,14 +11,19 @@ import { getSnapshot, putSnapshot } from "@/offline/snapshot";
 import { fakeFetch, json, me } from "../helpers/fetch";
 import { publicItem as item, publicList } from "../helpers/public-list";
 import { freshDb } from "../helpers/memory-db";
+import { cellWidths, setWindow } from "../helpers/window";
 
-const params: { readToken: string; typeId?: string; preview?: string } = { readToken: "rt" };
+const params: { readToken: string; typeId?: string; preview?: string; item?: string } = { readToken: "rt" };
 jest.mock("expo-router", () => ({
   router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => true },
   useLocalSearchParams: () => params,
+  useGlobalSearchParams: () => params,
   useFocusEffect: jest.fn(),
 }));
 jest.mock("react-native-safe-area-context", () => require("react-native-safe-area-context/jest/mock").default);
+
+jest.mock("@/layout/useLayout", () => require("../helpers/window").layoutMock);
+
 
 beforeEach(async () => {
   await freshDb();
@@ -360,7 +365,7 @@ test("group gift (028): asked for, its summary shown, « Participer » opens its
   expect(query).toBe("?groupGifts=true");
   expect(screen.queryByTestId("guest.offer-0")).toBeNull();
   await fireEvent.press(screen.getByTestId("guest.group-gift-open-0"));
-  expect(router.push).toHaveBeenCalledWith("/gift/gift-tok");
+  expect(router.push).toHaveBeenCalledWith("/guest/rt/gift/gift-tok");
 });
 
 test("group gift joined through its link: the list sends that claim once it knows the list's claim key", async () => {
@@ -377,4 +382,59 @@ test("group gift joined through its link: the list sends that claim once it know
   await render(<GuestList />);
   expect(await screen.findByText("Vous participez")).toBeOnTheScreen();
   expect(sent).toEqual([null, "claim-gift"]);
+});
+
+describe("on a tablet (029)", () => {
+  afterEach(() => setWindow({ width: 390, height: 844 }));
+
+  test("the ideas are a grid in the same order, and the filters still filter", async () => {
+    setWindow({ width: 1194, height: 834 });
+    fakeFetch({ "GET /public/lists/rt": () => json(200, publicList()) });
+    await render(<GuestList />);
+    await screen.findByTestId("guest.title");
+    const grid = screen.getByTestId("guest.grid");
+    const before = screen.getAllByTestId(/^guest\.offer-/).map((button) => button.props.testID);
+    expect(cellWidths("guest.grid").every((width) => width === `${100 / 3}%`)).toBe(true);
+    expect(grid).toHaveTextContent(/Idée i1/);
+    await fireEvent.press(screen.getByText("Toutes les idées"));
+    expect(screen.getAllByTestId(/^guest\.offer-/).map((button) => button.props.testID)).toEqual(before);
+    // A category filters the grid: the idea of the other category leaves it (review, US2-4).
+    await fireEvent.press(screen.getByText("Livres"));
+    expect(screen.getByTestId("guest.grid")).not.toHaveTextContent(/Idée i1/);
+    expect(screen.getByTestId("guest.grid")).toHaveTextContent(/Idée i2/);
+  });
+
+  test("« Réserver ce cadeau » works from a card of the grid", async () => {
+    setWindow({ width: 834, height: 1194 });
+    fakeFetch({ "GET /public/lists/rt": () => json(200, publicList()) });
+    await render(<GuestList />);
+    await screen.findByTestId("guest.grid");
+    await fireEvent.press(screen.getByTestId("guest.offer-0"));
+    expect(router.push).toHaveBeenCalledWith("/guest/rt/reserve?itemId=i1");
+  });
+});
+
+test("opened from « Mes réservations » (?item=), the idea's card is framed; nothing without it (029, FR-029)", async () => {
+  fakeFetch({ "GET /public/lists/rt": () => json(200, publicList()) });
+  params.item = "i2";
+  try {
+    await render(<GuestList />);
+    await screen.findByTestId("guest.title");
+    expect(screen.getByTestId("guest.item-1-active")).toBeOnTheScreen();
+    expect(screen.queryByTestId("guest.item-0-active")).toBeNull();
+  } finally {
+    delete params.item;
+  }
+});
+
+test("an idea no longer in the list: nothing is framed", async () => {
+  fakeFetch({ "GET /public/lists/rt": () => json(200, publicList()) });
+  params.item = "gone";
+  try {
+    await render(<GuestList />);
+    await screen.findByTestId("guest.title");
+    expect(screen.queryByTestId(/^guest\.item-\d+-active$/)).toBeNull();
+  } finally {
+    delete params.item;
+  }
 });

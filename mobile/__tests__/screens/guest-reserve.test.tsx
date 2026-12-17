@@ -146,7 +146,7 @@ test("start a group gift (028): mode and amount sent, claim filed under the gift
   expect(screen.getByTestId("guest-reserve.submit")).toBeDisabled();
   await fireEvent.changeText(screen.getByTestId("guest-reserve.amount"), "12,50");
   await fillAndSubmit();
-  await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/gift/gift-tok"));
+  await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/guest/rt/gift/gift-tok"));
   expect(body).toEqual({ itemId: "i1", fromName: "Sam", note: "Joyeux anniversaire", mode: "group", amountCents: 1250 });
   expect(await claimsForScope({ giftToken: "gift-tok" })).toEqual(["claim-gift"]);
   expect(await claimsFor("rt")).toEqual(["claim-gift"]);

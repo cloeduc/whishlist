@@ -1,17 +1,21 @@
-import { router } from "expo-router";
+import { router, type Href } from "expo-router";
 import { ChevronLeftIcon } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 
 import { tokens } from "@/theme/tokens";
 
 import { Button } from "./Button";
+import { useSidebar } from "./SidebarShell";
 
 /**
  * Back to the previous screen. The site does not need it (the browser handles it):
  * it is a site link, with a chevron, and not the system header.
  */
-export function BackLink({ fallback = "/" }: { fallback?: "/" | `/lists/${string}` }) {
+export function BackLink({ fallback = "/" }: { fallback?: Href }) {
   const { t } = useTranslation("mobile");
+  const { mode, atRoot } = useSidebar();
+  // With the sidebar (tablet, 029), a screen it leads to has nothing to go back to: the sidebar is the home.
+  if (mode !== "none" && atRoot && fallback === "/") return null;
   return (
     <Button
       title={t("back")}

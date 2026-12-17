@@ -30,6 +30,11 @@
         "While adding an idea, create a category without leaving the form with “+ New category”.",
         "Rename a followed list to find it easily.",
         "A list's management links open in the app, and the app tells you when a new version is available."
+      ],
+      "1_3_0": [
+        "On a tablet, the app fills the whole screen, in portrait and in landscape, and shows ideas in a grid.",
+        "On a tablet, a sidebar gathers your lists and the lists you follow. In landscape, an idea opens next to its list.",
+        "“My reservations” gathers the gifts reserved with your account: in the sidebar on a tablet, in “My account” on a phone."
       ]
     }
   },
@@ -128,5 +133,21 @@
   "groupGift": {
     "share": "Share the gift's link",
     "shareMessage": "Chip in with me for the group gift “{{name}}”: {{url}}"
+  },
+  "split": {
+    "emptyTitle": "Pick an idea",
+    "emptyBody": "It opens here, next to the list.",
+    "emptyGuestBody": "Tap an idea to see it here.",
+    "discardTitle": "Discard your changes?",
+    "discardBody": "What you typed for this idea won't be saved.",
+    "discardConfirm": "Discard",
+    "discardKeep": "Keep editing"
+  },
+  "sidebar": {
+    "open": "Show lists",
+    "close": "Hide lists"
+  },
+  "reservations": {
+    "offline": "Your reservations will show once you're back online."
   }
 }

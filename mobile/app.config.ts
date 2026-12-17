@@ -52,7 +52,7 @@ function appName(brand: string) {
   return IS_DEV ? `${brand} (Dev)` : brand;
 }
 
-/** App name and text of the camera access request (scanning a list's QR code, 012), per language. */
+/** Launcher name (short, the home screen truncates long ones) and text of the camera access request (scanning a list's QR code, 012), per language. */
 function localized(brand: string, cameraUsage: string) {
   const name = appName(brand);
   return { ios: { CFBundleDisplayName: name, NSCameraUsageDescription: cameraUsage }, android: { app_name: name } };
@@ -61,21 +61,23 @@ function localized(brand: string, cameraUsage: string) {
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   owner: "tat-lonestone",
-  name: appName(commonFr.brand),
+  name: appName(commonFr.shortBrand),
   slug: "ohyoushouldnt",
   scheme: "ohyoushouldnt",
-  version: "1.2.0",
-  orientation: "portrait",
+  version: "1.3.0",
+  // Phones stay portrait (Info.plist below on iOS, locked at launch on Android: src/layout/orientation.ts);
+  // tablets turn freely (029).
+  orientation: "default",
   userInterfaceStyle: "light",
   icon: "./assets/images/icon.png",
   backgroundColor: "#e8f0ff",
   locales: {
-    fr: localized(commonFr.brand, mobileFr.shared.cameraUsage),
-    en: localized(commonEn.brand, mobileEn.shared.cameraUsage),
+    fr: localized(commonFr.shortBrand, mobileFr.shared.cameraUsage),
+    en: localized(commonEn.shortBrand, mobileEn.shared.cameraUsage),
   },
   ios: {
     bundleIdentifier: PACKAGE,
-    supportsTablet: false,
+    supportsTablet: true,
     // Encryption: HTTPS only (exempt), so that TestFlight asks nothing on each build.
     infoPlist: {
       CFBundleAllowMixedLocalizations: true,
@@ -83,6 +85,14 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       // expo-in-app-updates (021): the app is published in France, look it up on the French App Store.
       // AppStoreID (numeric App Store id) can be added here to skip the lookup by bundle id.
       AppStoreCountry: "fr",
+      // iPhone in portrait only; iPad in every orientation, which iPad multitasking also requires (029).
+      UISupportedInterfaceOrientations: ["UIInterfaceOrientationPortrait"],
+      "UISupportedInterfaceOrientations~ipad": [
+        "UIInterfaceOrientationPortrait",
+        "UIInterfaceOrientationPortraitUpsideDown",
+        "UIInterfaceOrientationLandscapeLeft",
+        "UIInterfaceOrientationLandscapeRight",
+      ],
     },
     ...(APP_LINK_DOMAIN ? { associatedDomains: [`applinks:${APP_LINK_DOMAIN}`] } : {}),
   },
@@ -131,6 +141,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       "expo-splash-screen",
       { backgroundColor: "#e8f0ff", image: "./assets/images/splash-icon.png", imageWidth: 160 },
     ],
+    // Google Play: portrait screen and Wi-Fi are optional, so no device is left out.
+    "./plugins/optional-hardware",
   ],
   experiments: { typedRoutes: true },
   extra: {

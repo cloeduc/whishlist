@@ -13,6 +13,8 @@ export const tokens = {
     /** `--muted-foreground: oklch(0.4 0 0)`. */
     mutedForeground: "#4d4d4d",
   },
+  /** Veil behind a dialog or the sidebar opened over the screens. */
+  scrim: "rgba(0,0,0,0.35)",
   /** `border-2`. */
   borderWidth: 2,
   /** `--shadow: 4px 4px 0px 0px`. */

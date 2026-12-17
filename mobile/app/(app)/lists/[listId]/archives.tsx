@@ -11,6 +11,8 @@ import { Button } from "@/ui/Button";
 import { Card, CardContent } from "@/ui/Card";
 import { ConfirmDialog } from "@/ui/ConfirmDialog";
 import { Empty } from "@/ui/Empty";
+import { Grid } from "@/ui/Grid";
+import { ReadingColumn } from "@/ui/ReadingColumn";
 import { PendingBadge } from "@/ui/PendingBadge";
 import { RejectedAlert } from "@/ui/RejectedAlert";
 import { Text } from "@/ui/Text";
@@ -33,30 +35,37 @@ export default function Archives() {
               </Text>
               <Text color={tokens.colors.mutedForeground}>{t("archives.hint")}</Text>
             </View>
-            {archived.length === 0 ? <Empty title={t("archives.empty")} description={t("archives.emptyHint")} /> : null}
-            {archived.map((item) => (
-              <View key={item.id} style={{ gap: tokens.space[2] }}>
-                <Card testID={`archives.item-${item.id}`}>
-                  <CardContent>
-                    <Text weight="heading">{item.name}</Text>
-                    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: tokens.space[1] }}>
-                      <Badge variant="highlight">{list.categories.find((c) => c.id === item.typeId)?.label ?? ""}</Badge>
-                      <Badge>{list.people.find((p) => p.id === item.personId)?.label ?? ""}</Badge>
-                      {item.pending ? <PendingBadge /> : null}
-                    </View>
-                    {reserved.has(item.id) ? (
-                      <Text testID="archives.reserved-hint" size="sm" color={tokens.colors.mutedForeground}>
-                        {t("archives.reservedHint")}
-                      </Text>
-                    ) : (
-                      <Button testID="archives.restore" title={t("archives.restore")} variant="neutral" onPress={() => void patchItem(list.id, item.id, { archived: false })} />
-                    )}
-                    <Button testID="archives.delete" title={t("archives.deleteForever")} variant="destructive" onPress={() => setToDelete(item)} />
-                  </CardContent>
-                </Card>
-                {item.rejected ? <RejectedAlert seq={item.rejected.seq} errorCode={item.rejected.errorCode} /> : null}
-              </View>
-            ))}
+            {archived.length === 0 ? (
+              <ReadingColumn>
+                <Empty title={t("archives.empty")} description={t("archives.emptyHint")} />
+              </ReadingColumn>
+            ) : (
+              <Grid gap={tokens.space[6]} testID="archives.grid">
+                {archived.map((item) => (
+                  <View key={item.id} style={{ gap: tokens.space[2] }}>
+                    <Card testID={`archives.item-${item.id}`}>
+                      <CardContent>
+                        <Text weight="heading">{item.name}</Text>
+                        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: tokens.space[1] }}>
+                          <Badge variant="highlight">{list.categories.find((c) => c.id === item.typeId)?.label ?? ""}</Badge>
+                          <Badge>{list.people.find((p) => p.id === item.personId)?.label ?? ""}</Badge>
+                          {item.pending ? <PendingBadge /> : null}
+                        </View>
+                        {reserved.has(item.id) ? (
+                          <Text testID="archives.reserved-hint" size="sm" color={tokens.colors.mutedForeground}>
+                            {t("archives.reservedHint")}
+                          </Text>
+                        ) : (
+                          <Button testID="archives.restore" title={t("archives.restore")} variant="neutral" onPress={() => void patchItem(list.id, item.id, { archived: false })} />
+                        )}
+                        <Button testID="archives.delete" title={t("archives.deleteForever")} variant="destructive" onPress={() => setToDelete(item)} />
+                      </CardContent>
+                    </Card>
+                    {item.rejected ? <RejectedAlert seq={item.rejected.seq} errorCode={item.rejected.errorCode} /> : null}
+                  </View>
+                ))}
+              </Grid>
+            )}
             <ConfirmDialog
               visible={toDelete !== null}
               title={t("confirm.deleteArchiveTitle")}

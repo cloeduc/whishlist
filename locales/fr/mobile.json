@@ -30,6 +30,11 @@
         "En ajoutant une idée, créez une catégorie sans quitter le formulaire avec « + Nouvelle catégorie ».",
         "Renommez une liste suivie pour la retrouver facilement.",
         "Les liens de gestion d'une liste s'ouvrent dans l'application, et l'application vous prévient quand une nouvelle version est disponible."
+      ],
+      "1_3_0": [
+        "Sur tablette, l'application occupe tout l'écran, en portrait comme en paysage, et présente les idées en grille.",
+        "Sur tablette, une barre latérale réunit vos listes et les listes que vous suivez. En paysage, une idée s'ouvre à côté de sa liste.",
+        "« Mes réservations » réunit les cadeaux réservés avec votre compte : dans la barre latérale sur tablette, dans « Mon compte » sur téléphone."
       ]
     }
   },
@@ -128,5 +133,21 @@
   "groupGift": {
     "share": "Partager le lien du cadeau",
     "shareMessage": "Participez avec moi au cadeau commun « {{name}} » : {{url}}"
+  },
+  "split": {
+    "emptyTitle": "Choisissez une idée",
+    "emptyBody": "Elle s'ouvrira ici, à côté de la liste.",
+    "emptyGuestBody": "Touchez une idée pour la voir ici.",
+    "discardTitle": "Abandonner les modifications ?",
+    "discardBody": "Ce que vous avez saisi pour cette idée ne sera pas enregistré.",
+    "discardConfirm": "Abandonner",
+    "discardKeep": "Continuer la saisie"
+  },
+  "sidebar": {
+    "open": "Afficher les listes",
+    "close": "Masquer les listes"
+  },
+  "reservations": {
+    "offline": "Vos réservations s'afficheront au retour de la connexion."
   }
 }

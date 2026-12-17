@@ -25,12 +25,16 @@ function declaredIds() {
   return { literals, prefixes };
 }
 
-/** `id:` values of the flows and subflows, with their file. */
+/**
+ * `id:` values of the flows and subflows, with their file. A subflow's `id: ${SCREEN}` is checked through the
+ * `SCREEN:` values its callers pass instead.
+ */
 function usedIds() {
   const used: { id: string; file: string }[] = [];
   for (const dir of ["flows", "subflows"]) {
     for (const file of files(join(mobile, ".maestro", dir), ".yaml")) {
-      for (const match of readFileSync(file, "utf8").matchAll(/^\s*id:\s*["']?([^"'\s#]+)/gm)) {
+      for (const match of readFileSync(file, "utf8").matchAll(/^\s*(?:id|SCREEN):\s*["']?([^"'\s#]+)/gm)) {
+        if (/^\$\{\w+\}$/.test(match[1])) continue;
         // An `id:` is a regex: we strip its escapes (`lists\\.card-…`) before comparing it.
         used.push({ id: match[1].replace(/\\/g, ""), file: relative(mobile, file) });
       }
@@ -52,12 +56,13 @@ test("every id: used by a flow is a testID of the app", () => {
     // `Button` sets `<testID>-box` on its box, `ConfirmDialog` `<testID>-keep` on « Conserver »,
     // `CollapsibleCard` `<testID>-toggle` on its header, `-chevron` on the indicator and `-content` on its content,
     // `PasswordForm` `<testID>-current`, `-next`, `-confirm` and `-submit` on its fields and its button,
-    // `PasswordInput` `<testID>-reveal` on its eye.
-    ["-box", "-keep", "-toggle", "-chevron", "-content", "-current", "-next", "-confirm", "-submit", "-reveal"].some((suffix) => id.endsWith(suffix) && literals.has(id.slice(0, -suffix.length))) ||
+    // `PasswordInput` `<testID>-reveal` on its eye, `SidebarItem` `<testID>-active` on the entry shown.
+    ["-box", "-keep", "-toggle", "-chevron", "-content", "-current", "-next", "-confirm", "-submit", "-reveal", "-active"].some((suffix) => id.endsWith(suffix) && literals.has(id.slice(0, -suffix.length))) ||
     [...prefixes].some((prefix) => id.startsWith(prefix) && id.length > prefix.length);
   const used = usedIds();
   expect(used.length).toBeGreaterThan(20);
-  expect(used.filter(({ id }) => !known(id))).toEqual([]);
+  // An alternative (`login.screen|update.prompt-keep`) is known when each of its ids is.
+  expect(used.filter(({ id }) => !known(id) && !id.split("|").every(known))).toEqual([]);
 });
 
 test("no testID holds an e-mail address or a space", () => {

@@ -34,14 +34,43 @@ function findMaestro() {
   return { ok: false, message: "Maestro not found: curl -Ls https://get.maestro.mobile.dev | bash" };
 }
 
-/** Booted iOS simulators and connected Android devices. */
+/** Shortest side, in dp, from which an Android device is a tablet (same threshold as the app's layout, 029). */
+const TABLET_MIN_DP = 600;
+
+/** An iOS simulator is a tablet when its name or device type says iPad (029). */
+function iosFormFactor(device) {
+  return /ipad/i.test(`${device.name ?? ""} ${device.deviceTypeIdentifier ?? ""}`) ? "tablet" : "phone";
+}
+
+/** Last value of `wm size` / `wm density` output (the override when there is one), or null. */
+function lastWmValue(output, pattern) {
+  const values = [...String(output ?? "").matchAll(pattern)];
+  return values.length > 0 ? values[values.length - 1] : null;
+}
+
+/**
+ * Android form factor from `adb shell wm size` (« Physical size: 1600x2560 », maybe an « Override size ») and
+ * `adb shell wm density` (« Physical density: 320 »): tablet when the shorter side is at least 600 dp.
+ * Unreadable output gives a phone, the default suite.
+ */
+function androidFormFactor(wmSize, wmDensity) {
+  const size = lastWmValue(wmSize, /size:\s*(\d+)x(\d+)/gi);
+  const density = lastWmValue(wmDensity, /density:\s*(\d+)/gi);
+  if (!size || !density || Number(density[1]) <= 0) return "phone";
+  const shortSidePx = Math.min(Number(size[1]), Number(size[2]));
+  return (shortSidePx * 160) / Number(density[1]) >= TABLET_MIN_DP ? "tablet" : "phone";
+}
+
+/** Booted iOS simulators and connected Android devices, each with its form factor (phone or tablet). */
 function listDevices() {
   const devices = [];
   const simctl = tryRun("xcrun", ["simctl", "list", "devices", "booted", "-j"]);
   if (simctl) {
     for (const list of Object.values(JSON.parse(simctl).devices ?? {})) {
       for (const device of list) {
-        if (device.state === "Booted") devices.push({ platform: "ios", id: device.udid, name: device.name });
+        if (device.state === "Booted") {
+          devices.push({ platform: "ios", id: device.udid, name: device.name, model: device.deviceTypeIdentifier ?? "", formFactor: iosFormFactor(device) });
+        }
       }
     }
   }
@@ -49,7 +78,13 @@ function listDevices() {
   if (adb) {
     for (const line of adb.split("\n").slice(1)) {
       const [id, state] = line.trim().split(/\s+/);
-      if (id && state === "device") devices.push({ platform: "android", id, name: id });
+      if (id && state === "device") {
+        const formFactor = androidFormFactor(
+          tryRun("adb", ["-s", id, "shell", "wm", "size"]),
+          tryRun("adb", ["-s", id, "shell", "wm", "density"]),
+        );
+        devices.push({ platform: "android", id, name: id, model: "", formFactor });
+      }
     }
   }
   return devices;
@@ -86,4 +121,4 @@ function isAppInstalled(device) {
   return { ok: false, message: `The app is not installed on ${device.name}: ${build}` };
 }
 
-module.exports = { APP_ID, isLocalApiUrl, findMaestro, listDevices, pickDevice, isAppInstalled };
+module.exports = { APP_ID, TABLET_MIN_DP, androidFormFactor, iosFormFactor, isLocalApiUrl, findMaestro, listDevices, pickDevice, isAppInstalled };

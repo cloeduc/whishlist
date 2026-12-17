@@ -1,8 +1,15 @@
-# From « Mes listes »: « Mon compte » → « Se déconnecter »; waits for the login screen.
+# From « Mes listes », or any screen with the sidebar on a tablet (029): « Mon compte » → « Se déconnecter »; waits for the login screen.
 appId: app.ohyoushouldnt.mobile
 ---
+- runFlow:
+    when:
+      visible:
+        id: sidebar.open
+    commands:
+      - tapOn:
+          id: sidebar.open
 - tapOn:
-    id: open-account
+    id: open-account|sidebar.account
 - scrollUntilVisible:
     element:
       id: account.logout

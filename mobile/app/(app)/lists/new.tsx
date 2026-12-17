@@ -71,7 +71,7 @@ export default function NewList() {
   }
 
   return (
-    <Screen testID="new-list.screen">
+    <Screen width="form" testID="new-list.screen">
       <BrandHeader />
       <BackLink />
       <Card>

@@ -1,0 +1,91 @@
+# 029 US1: on a tablet, the app runs full screen in portrait and landscape; turning the device keeps
+# the screen and what was typed (keyboard open), and a confirmation opened in landscape still answers.
+# Runs on a tablet only (tag `tablet`): an iPad simulator. See specs/029-tablet-layout/spec.md.
+appId: app.ohyoushouldnt.mobile
+name: "029 US1 — Full screen on a tablet, rotation keeps the input"
+tags:
+  - 029-us1
+  - tablet
+---
+- setOrientation: PORTRAIT
+- runFlow: ../subflows/launch-clean.yaml
+- runScript: ../scripts/strings.generated.js
+- runScript: ../scripts/unique.js
+- runFlow:
+    file: ../subflows/login.yaml
+    env:
+      EMAIL: alex@example.test
+- runFlow:
+    file: ../subflows/create-list.yaml
+    env:
+      TITLE: Tablette ${output.unique}
+
+# A new idea, with the keyboard still open on the description.
+- runFlow: ../subflows/open-new-item.yaml
+- tapOn:
+    id: item-form.name
+- inputText: Lampe ${output.unique}
+- tapOn:
+    id: item-form.description
+- inputText: Rotation ${output.unique}
+
+# Landscape then portrait: same screen, same input.
+- setOrientation: LANDSCAPE_LEFT
+- assertVisible:
+    id: item-form.screen
+- assertVisible: Lampe ${output.unique}
+- assertVisible: Rotation ${output.unique}
+- setOrientation: PORTRAIT
+- assertVisible:
+    id: item-form.screen
+- assertVisible: Lampe ${output.unique}
+- assertVisible: Rotation ${output.unique}
+
+- runFlow: ../subflows/submit-item-form.yaml
+- extendedWaitUntil:
+    visible:
+      id: list.screen
+    timeout: 10000
+- runFlow:
+    file: ../subflows/open-category.yaml
+    env:
+      CATEGORY: Livres
+      ITEM: Lampe ${output.unique}
+
+# A confirmation opened in portrait stays open in landscape, and answers there.
+- tapOn:
+    id: item-card.edit
+- extendedWaitUntil:
+    visible:
+      id: item-form.screen
+    timeout: 10000
+- hideKeyboard:
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: item-form.delete
+- tapOn:
+    id: item-form.delete
+- setOrientation: LANDSCAPE_LEFT
+- assertVisible:
+    id: item-form.delete-confirm
+- tapOn:
+    id: item-form.delete-confirm-keep
+- assertVisible:
+    id: item-form.screen
+- scrollUntilVisible:
+    element:
+      id: item-form.delete
+- tapOn:
+    id: item-form.delete
+- tapOn:
+    id: item-form.delete-confirm
+- extendedWaitUntil:
+    visible:
+      id: list.screen
+    timeout: 10000
+- assertNotVisible: Lampe ${output.unique}
+
+# Account in landscape, then back to portrait and log out.
+- runFlow: ../subflows/back-and-logout.yaml
+- setOrientation: PORTRAIT

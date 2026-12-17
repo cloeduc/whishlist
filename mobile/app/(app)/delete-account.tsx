@@ -84,7 +84,7 @@ export default function DeleteAccount() {
   );
 
   return (
-    <Screen testID="delete-account.screen">
+    <Screen width="account" testID="delete-account.screen">
       <BackLink />
       <PageTitle title={t("auth:account.deleteTitle")} />
       {!online ? (

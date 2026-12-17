@@ -2,8 +2,9 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { isLocalApiUrl, pickDevice } from "../../scripts/e2e/checks.cjs";
-import { parseFlowHeader, resolveFlowPaths, skippedOn } from "../../scripts/e2e/flows.cjs";
+import { androidFormFactor, iosFormFactor, isLocalApiUrl, pickDevice, TABLET_MIN_DP } from "../../scripts/e2e/checks.cjs";
+import { TABLET_MIN_WIDTH } from "@/layout/layout";
+import { maestroTagArgs, parseFlowHeader, resolveFlowPaths, skipReason, skippedOn } from "../../scripts/e2e/flows.cjs";
 import { capturesByFlow, exitCode, formatStamp, formatSummary, parseJunit, withMissing } from "../../scripts/e2e/junit.cjs";
 import { resolveLang } from "../../scripts/e2e/locale.cjs";
 import { buildStrings, escapeRegex, readNamespaces, renderStringsScript } from "../../scripts/e2e/strings.cjs";
@@ -202,6 +203,56 @@ describe("flows to run", () => {
     expect(skippedOn("ios", flows)).toEqual([flows[1]]);
     expect(skippedOn("android", flows)).toEqual([flows[2]]);
   });
+
+  test("a phone skips the tablet flows, a tablet runs only them", () => {
+    const flows = [
+      { name: "A", tags: ["005-us1"] },
+      { name: "T", tags: ["029-us1", "tablet"] },
+      { name: "TA", tags: ["029-us2", "tablet", "android-only"] },
+    ];
+    expect(skippedOn("ios", flows)).toEqual([flows[1], flows[2]]);
+    expect(skippedOn("ios", flows, "phone")).toEqual([flows[1], flows[2]]);
+    expect(skippedOn("ios", flows, "tablet")).toEqual([flows[0], flows[2]]);
+    expect(skippedOn("android", flows, "tablet")).toEqual([flows[0]]);
+  });
+
+  test("each skipped flow says why", () => {
+    expect(skipReason("ios", "phone", { tags: ["005-us1"] })).toBeNull();
+    expect(skipReason("ios", "phone", { tags: ["029-us1", "tablet"] })).toMatch(/tablet/);
+    expect(skipReason("ios", "tablet", { tags: ["005-us1"] })).toMatch(/phone/);
+    expect(skipReason("ios", "tablet", { tags: ["005-us5", "android-only"] })).toMatch(/network/);
+  });
+
+  test("Maestro excludes the tablet flows on a phone and includes only them on a tablet", () => {
+    expect(maestroTagArgs("ios")).toEqual(["--exclude-tags", "android-only,tablet"]);
+    expect(maestroTagArgs("android", "phone")).toEqual(["--exclude-tags", "ios-only,tablet"]);
+    expect(maestroTagArgs("ios", "tablet")).toEqual(["--include-tags", "tablet", "--exclude-tags", "android-only"]);
+  });
+});
+
+describe("form factor", () => {
+  test("an iOS simulator is a tablet when its name or device type says iPad", () => {
+    expect(iosFormFactor({ name: "iPad Pro 11-inch (M4)" })).toBe("tablet");
+    expect(iosFormFactor({ name: "Whishlist e2e", deviceTypeIdentifier: "com.apple.CoreSimulator.SimDeviceType.iPad-Air-11-inch-M3" })).toBe("tablet");
+    expect(iosFormFactor({ name: "iPhone 17 Pro", deviceTypeIdentifier: "com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro" })).toBe("phone");
+  });
+
+  test("an Android device is a tablet from 600 dp on its shorter side", () => {
+    expect(androidFormFactor("Physical size: 1600x2560\n", "Physical density: 320\n")).toBe("tablet");
+    expect(androidFormFactor("Physical size: 1080x2400\n", "Physical density: 420\n")).toBe("phone");
+    expect(androidFormFactor("Physical size: 2560x1600\n", "Physical density: 320\n")).toBe("tablet");
+  });
+
+  test("an override size or density wins over the physical one", () => {
+    expect(androidFormFactor("Physical size: 1600x2560\nOverride size: 1080x1920\n", "Physical density: 320\n")).toBe("phone");
+    expect(androidFormFactor("Physical size: 1080x2400\n", "Physical density: 420\nOverride density: 240\n")).toBe("tablet");
+  });
+
+  test("unreadable output counts as a phone", () => {
+    expect(androidFormFactor(null, null)).toBe("phone");
+    expect(androidFormFactor("error", "Physical density: 320")).toBe("phone");
+    expect(androidFormFactor("Physical size: 1600x2560", "Physical density: 0")).toBe("phone");
+  });
 });
 
 describe("pickDevice", () => {
@@ -264,4 +315,8 @@ describe("isLocalApiUrl", () => {
       expect(isLocalApiUrl(url)).toBe(false);
     }
   });
+});
+
+test("the e2e command sees a tablet from the same width as the app's layout (029)", () => {
+  expect(TABLET_MIN_DP).toBe(TABLET_MIN_WIDTH);
 });

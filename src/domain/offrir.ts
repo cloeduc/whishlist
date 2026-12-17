@@ -22,6 +22,8 @@ export interface OffrirRow {
 
 export interface MyOfferRow {
   reservationId: string;
+  /** The app opens the idea in the list (029, FR-029); the site's account page does not show it. */
+  itemId: string;
   itemName: string;
   listTitle: string;
   listReadToken: string;
@@ -80,6 +82,7 @@ export function listMyOffers(doc: Database, userId: string, locale = "fr-FR"): M
       const gift = reservation.groupGiftId ? doc.groupGifts.find((g) => g.id === reservation.groupGiftId) : undefined;
       return {
         reservationId: reservation.id,
+        itemId: reservation.itemId,
         itemName: item?.name ?? "—",
         listTitle: list?.title ?? "—",
         listReadToken: list?.readToken ?? "",

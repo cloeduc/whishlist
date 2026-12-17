@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Oh, You Shouldn't! API
-  version: "1.11.0"
+  version: "1.12.0"
   description: |
     Accès aux listes pour un client autre que le site (app mobile, script).
 
@@ -54,6 +54,8 @@ info:
       montant, se retirer, le déclarer complet ou le rouvrir, et le fil des participants avec un compte
       (`GroupGift.thread`, `POST`/`DELETE …/messages`). Elles ne donnent jamais le lien de la liste.
       L'export du compte gagne `myReservations[].groupGift` et `groupGiftMessages`.
+    - 1.12.0 : « Mes réservations » dans l'app (feature 029). `GET /me/reservations` rend les réservations
+      faites avec le compte, sur toutes les listes, comme la page compte du site.
 
     Preuves à garder côté client :
     - `token` (connexion) → `Authorization: Bearer <token>`, 30 jours.
@@ -98,7 +100,7 @@ paths:
                 type: object
                 required: [apiVersion, enrich, mail, analytics]
                 properties:
-                  apiVersion: { type: string, example: "1.11.0" }
+                  apiVersion: { type: string, example: "1.12.0" }
                   enrich:
                     type: boolean
                     description: Préremplissage depuis un lien avec IA (sinon seulement les métadonnées de la page).
@@ -843,6 +845,29 @@ paths:
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
         "429": { $ref: "#/components/responses/Error" }
+  /me/reservations:
+    get:
+      tags: [auth]
+      operationId: getMyReservations
+      summary: Mes réservations, sur toutes les listes (depuis 1.12.0)
+      description: |
+        Les réservations faites avec le compte connecté, sur toutes les listes, dans l'ordre de la page
+        compte du site (`listMyOffers`). Seules les réservations du compte : le mode « Ne pas voir les
+        cadeaux réservés » (020) n'a rien à masquer. Les réservations faites sans connexion n'y sont pas.
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [reservations]
+                properties:
+                  reservations:
+                    type: array
+                    items: { $ref: "#/components/schemas/MyReservation" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
 
   # ---------- Listes ----------
 
@@ -2009,6 +2034,35 @@ components:
             properties:
               id: { type: string }
               title: { type: string }
+
+    MyReservation:
+      type: object
+      required: [reservationId, itemId, itemName, listTitle, listReadToken, typeLabel, priceLabel, fromName, note, createdAt, groupGift]
+      properties:
+        reservationId: { type: string }
+        itemId: { type: string }
+        itemName: { type: string }
+        listTitle: { type: string }
+        listReadToken:
+          type: string
+          description: Vide si la liste n'existe plus ; l'app n'ouvre alors rien.
+        typeLabel: { type: string }
+        priceLabel:
+          type: [string, "null"]
+          description: Prix formaté dans la langue de la requête (`Accept-Language`), comme sur le site.
+        fromName: { type: [string, "null"] }
+        note: { type: [string, "null"] }
+        createdAt: { type: string, format: date-time }
+        groupGift:
+          oneOf:
+            - type: "null"
+            - type: object
+              required: [token, status, amountCents, remainingCents]
+              properties:
+                token: { type: string }
+                status: { type: string, enum: [open, complete] }
+                amountCents: { type: [integer, "null"], description: Part de la personne }
+                remainingCents: { type: [integer, "null"], description: Ce qu'il reste à réunir }
 
     AccountExport:
       type: object

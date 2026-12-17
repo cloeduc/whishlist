@@ -15,6 +15,8 @@ import { Button } from "@/ui/Button";
 import { Card, CardContent } from "@/ui/Card";
 import { ConfirmDialog } from "@/ui/ConfirmDialog";
 import { Empty } from "@/ui/Empty";
+import { Grid } from "@/ui/Grid";
+import { ReadingColumn } from "@/ui/ReadingColumn";
 import { NetworkNote } from "@/ui/NetworkNote";
 import { Text } from "@/ui/Text";
 
@@ -143,66 +145,73 @@ function ReservationRows({
   return (
     <>
       {error ? <Alert variant="destructive">{error}</Alert> : null}
-      {entries.length === 0 ? <Empty title={t("reservations.empty")} /> : null}
-      {entries.map((entry) =>
-        entry.kind === "single" ? (
-          <Card key={entry.reservation.id} testID={`reservations.item-${entry.reservation.id}`}>
-            <CardContent>
-              <View style={{ gap: tokens.space[1] }}>
-                <Text weight="heading">{entry.reservation.itemName}</Text>
-                {entry.reservation.fromName ? (
-                  <Text size="sm" color={tokens.colors.mutedForeground}>
-                    {t("reservations.from", { name: entry.reservation.fromName })}
-                  </Text>
-                ) : null}
-              </View>
-              {entry.reservation.note ? (
-                <Text testID={`reservations.note-${entry.reservation.id}`}>{entry.reservation.note}</Text>
-              ) : null}
-              <Button
-                title={t("reservations.cancel")}
-                variant="neutral"
-                disabled={!online}
-                onPress={() => setToCancel({ reservation: entry.reservation, participation: false })}
-              />
-            </CardContent>
-          </Card>
-        ) : (
-          <Card key={entry.id} testID={`reservations.group-gift-${entry.id}`}>
-            <CardContent>
-              <View style={{ gap: tokens.space[1] }}>
-                <Text weight="heading">{entry.itemName}</Text>
-                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: tokens.space[1] }}>
-                  <Badge variant="neutral">{t("reservations.groupGift", { count: entry.participants.length })}</Badge>
-                  {entry.status === "complete" ? <Badge>{t("reservations.groupGiftComplete")}</Badge> : null}
-                </View>
-              </View>
-              {entry.participants.map((participant) => (
-                <View key={participant.id} style={{ gap: tokens.space[1] }}>
-                  <Text size="sm" color={tokens.colors.mutedForeground}>
-                    {t("reservations.from", { name: participant.fromName ?? t("reservations.anonymous") })}
-                  </Text>
-                  {participant.note ? <Text>{participant.note}</Text> : null}
+      {entries.length === 0 ? (
+        <ReadingColumn>
+          <Empty title={t("reservations.empty")} />
+        </ReadingColumn>
+      ) : (
+        <Grid gap={tokens.space[6]} testID="reservations.grid">
+          {entries.map((entry) =>
+            entry.kind === "single" ? (
+              <Card key={entry.reservation.id} testID={`reservations.item-${entry.reservation.id}`}>
+                <CardContent>
+                  <View style={{ gap: tokens.space[1] }}>
+                    <Text weight="heading">{entry.reservation.itemName}</Text>
+                    {entry.reservation.fromName ? (
+                      <Text size="sm" color={tokens.colors.mutedForeground}>
+                        {t("reservations.from", { name: entry.reservation.fromName })}
+                      </Text>
+                    ) : null}
+                  </View>
+                  {entry.reservation.note ? (
+                    <Text testID={`reservations.note-${entry.reservation.id}`}>{entry.reservation.note}</Text>
+                  ) : null}
                   <Button
-                    testID={`reservations.cancel-participation-${participant.id}`}
-                    title={t("reservations.cancelParticipation")}
+                    title={t("reservations.cancel")}
                     variant="neutral"
-                    size="sm"
                     disabled={!online}
-                    onPress={() => setToCancel({ reservation: participant, participation: true })}
+                    onPress={() => setToCancel({ reservation: entry.reservation, participation: false })}
                   />
-                </View>
-              ))}
-              <Button
-                testID={`reservations.cancel-group-gift-${entry.id}`}
-                title={t("reservations.cancelGroupGift")}
-                variant="neutral"
-                disabled={!online}
-                onPress={() => setGiftToCancel(entry.id)}
-              />
-            </CardContent>
-          </Card>
-        ),
+                </CardContent>
+              </Card>
+            ) : (
+              <Card key={entry.id} testID={`reservations.group-gift-${entry.id}`}>
+                <CardContent>
+                  <View style={{ gap: tokens.space[1] }}>
+                    <Text weight="heading">{entry.itemName}</Text>
+                    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: tokens.space[1] }}>
+                      <Badge variant="neutral">{t("reservations.groupGift", { count: entry.participants.length })}</Badge>
+                      {entry.status === "complete" ? <Badge>{t("reservations.groupGiftComplete")}</Badge> : null}
+                    </View>
+                  </View>
+                  {entry.participants.map((participant) => (
+                    <View key={participant.id} style={{ gap: tokens.space[1] }}>
+                      <Text size="sm" color={tokens.colors.mutedForeground}>
+                        {t("reservations.from", { name: participant.fromName ?? t("reservations.anonymous") })}
+                      </Text>
+                      {participant.note ? <Text>{participant.note}</Text> : null}
+                      <Button
+                        testID={`reservations.cancel-participation-${participant.id}`}
+                        title={t("reservations.cancelParticipation")}
+                        variant="neutral"
+                        size="sm"
+                        disabled={!online}
+                        onPress={() => setToCancel({ reservation: participant, participation: true })}
+                      />
+                    </View>
+                  ))}
+                  <Button
+                    testID={`reservations.cancel-group-gift-${entry.id}`}
+                    title={t("reservations.cancelGroupGift")}
+                    variant="neutral"
+                    disabled={!online}
+                    onPress={() => setGiftToCancel(entry.id)}
+                  />
+                </CardContent>
+              </Card>
+            ),
+          )}
+        </Grid>
       )}
       {entries.length > 0 ? <NetworkNote /> : null}
       <ConfirmDialog

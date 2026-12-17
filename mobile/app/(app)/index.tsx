@@ -1,10 +1,15 @@
-import { router, type Href } from "expo-router";
+import { Redirect, router, type Href } from "expo-router";
+import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { useTranslation } from "react-i18next";
 
 import { followedDisplay } from "../../../src/domain/followed-display";
 import { useMyLists, usePendingCount } from "@/data/store";
 import { AppHeader } from "@/features/account/AppHeader";
+import { LAST_LIST_ROUTE } from "@/features/sidebar/Sidebar";
+import { homeTarget } from "@/layout/sidebar";
+import { useWindowLayout } from "@/layout/useLayout";
+import { getMeta } from "@/offline/snapshot";
 import { useEmailUnverified, VerificationBanner } from "@/features/account/VerificationBanner";
 import { tokens } from "@/theme/tokens";
 import { Badge } from "@/ui/Badge";
@@ -12,6 +17,8 @@ import { Button } from "@/ui/Button";
 import { Card } from "@/ui/Card";
 import { Empty } from "@/ui/Empty";
 import { GiftMark } from "@/ui/GiftMark";
+import { Grid } from "@/ui/Grid";
+import { ReadingColumn } from "@/ui/ReadingColumn";
 import { ListCover } from "@/ui/ListCover";
 import { LiveGiftMark } from "@/ui/LiveGiftMark";
 import { OfflineBanner } from "@/ui/OfflineBanner";
@@ -26,6 +33,12 @@ export default function MyLists() {
   const { t } = useTranslation(["home", "mobile", "errors"]);
   const { lists, subscriptions, loaded, fetchedAt, refreshing, refresh } = useMyLists();
   const pendingCount = usePendingCount();
+  // Tablets: the sidebar lists them, so the home screen opens the last list instead (029, FR-024).
+  const tablet = useWindowLayout().kind === "tablet";
+  const [lastRoute, setLastRoute] = useState<string | null | undefined>(tablet ? undefined : null);
+  useEffect(() => {
+    if (tablet) void getMeta(LAST_LIST_ROUTE).then(setLastRoute);
+  }, [tablet]);
   // Address not confirmed yet: the server would refuse the creation (010, FR-005).
   const unverified = useEmailUnverified();
   const newList = (
@@ -41,11 +54,14 @@ export default function MyLists() {
     />
   );
 
-  if (!loaded) return <LiveGiftMark />;
+  if (!loaded || lastRoute === undefined) return <LiveGiftMark />;
+  const target = tablet ? homeTarget({ lastRoute, lists, subscriptions }) : null;
+  if (target) return <Redirect href={target as Href} />;
 
   return (
     <Screen
       testID="lists.screen"
+      width="wide"
       header={<OfflineBanner fetchedAt={fetchedAt} pendingCount={pendingCount} />}
       onRefresh={() => void refresh()}
       refreshing={refreshing}
@@ -59,11 +75,13 @@ export default function MyLists() {
         </Text>
       ) : null}
       {lists.length === 0 ? (
-        <Empty testID="lists.empty" title={t("home:mine.emptyTitle")} description={t("home:mine.emptyBody")} media={<GiftMark size={64} />}>
-          <Button title={t("home:mine.newList")} onPress={() => router.push("/lists/new")} disabled={unverified} testID="lists.new" />
-        </Empty>
+        <ReadingColumn>
+          <Empty testID="lists.empty" title={t("home:mine.emptyTitle")} description={t("home:mine.emptyBody")} media={<GiftMark size={64} />}>
+            <Button title={t("home:mine.newList")} onPress={() => router.push("/lists/new")} disabled={unverified} testID="lists.new" />
+          </Empty>
+        </ReadingColumn>
       ) : (
-        <View style={{ gap: tokens.space[3] }}>
+        <Grid gap={tokens.space[3]} testID="home.grid-mine">
           {lists.map((list) => (
             <View key={list.id} style={{ gap: tokens.space[2] }}>
               <Card testID={`lists.card-${list.id}`} onPress={() => router.push(`/lists/${list.id}`)} accessibilityLabel={list.title} style={{ paddingVertical: tokens.space[3] }}>
@@ -89,7 +107,7 @@ export default function MyLists() {
               ) : null}
             </View>
           ))}
-        </View>
+        </Grid>
       )}
       <View testID="lists.subscriptions-section" style={{ gap: tokens.space[3] }}>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: tokens.space[3] }}>
@@ -103,7 +121,7 @@ export default function MyLists() {
             {t("home:followed.empty")}
           </Text>
         ) : (
-          <View style={{ gap: tokens.space[3] }}>
+          <Grid gap={tokens.space[3]} testID="home.grid-followed">
             {subscriptions.map((sub) => (
               <Card
                 key={sub.readToken}
@@ -131,7 +149,7 @@ export default function MyLists() {
                 </View>
               </Card>
             ))}
-          </View>
+          </Grid>
         )}
       </View>
     </Screen>

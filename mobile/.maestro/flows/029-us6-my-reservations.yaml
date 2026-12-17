@@ -1,0 +1,46 @@
+# 029 US6, on a phone: « Mes réservations » is a section of the account, as on the site. Alex reserved
+# Sam's record while signed in (demo data): the card shows it, and touching it opens Sam's list with the
+# idea framed. Nothing is written. See specs/029-tablet-layout/spec.md.
+appId: app.ohyoushouldnt.mobile
+name: "029 US6 — My reservations in the account"
+tags:
+  - 029-us6
+---
+- runFlow: ../subflows/launch-clean.yaml
+- runScript: ../scripts/strings.generated.js
+- runFlow:
+    file: ../subflows/login.yaml
+    env:
+      EMAIL: alex@example.test
+- tapOn:
+    id: open-account
+- scrollUntilVisible:
+    element:
+      id: account.reservations-toggle
+- tapOn:
+    id: account.reservations-toggle
+- scrollUntilVisible:
+    element:
+      id: reservations.item-demo-reservation-alex
+- assertVisible: Vinyle de jazz japonais
+- tapOn:
+    id: reservations.item-demo-reservation-alex
+# The list scrolls to the framed idea: its title may be above the screen.
+- extendedWaitUntil:
+    visible:
+      id: guest.item-.*-active
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: back-link.back
+    direction: UP
+- tapOn:
+    id: back-link.back
+# Back in the account, then in « Mes listes ».
+- extendedWaitUntil:
+    visible:
+      id: account.reservations-toggle
+    timeout: 10000
+- tapOn:
+    id: back-link.back
+- runFlow: ../subflows/logout.yaml

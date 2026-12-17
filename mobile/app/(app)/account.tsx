@@ -9,9 +9,12 @@ import { signOut, updateMe, useSession } from "@/auth/session";
 import { usePendingCount } from "@/data/store";
 import { exportData } from "@/features/account/exportData";
 import { EmailCard } from "@/features/account/EmailCard";
+import { MyReservations } from "@/features/account/MyReservations";
 import { PasswordForm } from "@/features/account/PasswordForm";
 import { VerificationBanner } from "@/features/account/VerificationBanner";
 import { useServerAction } from "@/features/errors";
+import { useMyReservations } from "@/data/reservations";
+import { useLayout } from "@/layout/useLayout";
 import { useOnline } from "@/network";
 import { tokens } from "@/theme/tokens";
 import { Alert } from "@/ui/Alert";
@@ -66,7 +69,7 @@ export default function Account() {
   }
 
   return (
-    <Screen testID="account.screen">
+    <Screen width="account" testID="account.screen">
       <BackLink />
       <PageTitle title={t("auth:account.title")} />
       <VerificationBanner />
@@ -127,6 +130,8 @@ export default function Account() {
           {t("mobile:account.version", { version: Constants.expoConfig?.version ?? "" })}
         </Text>
       </CollapsibleCard>
+      {/* On a phone « Mes réservations » is here, as on the site; a tablet has it in the sidebar (029, FR-028). */}
+      {useLayout().kind === "phone" ? <AccountReservations /> : null}
       <Button testID="account.logout" title={t("common:nav.logout")} variant="neutral" fullWidth onPress={logout} />
       <Separator />
       <View style={{ gap: tokens.space[2], marginBottom: tokens.space[2] }}>
@@ -154,5 +159,16 @@ export default function Account() {
         testID="account.logout-confirm"
       />
     </Screen>
+  );
+}
+
+/** « Mes réservations » section of the account, on a phone (029, US6). */
+function AccountReservations() {
+  const { t } = useTranslation("auth");
+  const { rows, loaded, error } = useMyReservations();
+  return (
+    <CollapsibleCard testID="account.reservations" title={t("account.offers")} description={t("account.offersHint")}>
+      <MyReservations rows={rows} loaded={loaded} error={error} />
+    </CollapsibleCard>
   );
 }

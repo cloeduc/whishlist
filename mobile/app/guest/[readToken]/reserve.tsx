@@ -1,13 +1,14 @@
 import { router, useLocalSearchParams, type Href } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { parseAmount } from "../../../../src/domain/amount";
 
 import { ApiError, type Schemas } from "@/api/client";
 import { reserveGuestItem } from "@/features/guest/api";
-import { useGuestList } from "@/features/guest/useGuestList";
+import { useGuestListFor } from "@/features/guest/GuestListContext";
 import { useServerAction } from "@/features/errors";
+import { useSplitSelection } from "@/features/lists/SplitSelection";
 import { useOnline } from "@/network";
 import { ListThemeProvider } from "@/theme/ListTheme";
 import { tokens } from "@/theme/tokens";
@@ -32,12 +33,12 @@ import { Text } from "@/ui/Text";
 export default function GuestReserve() {
   const { t } = useTranslation(["public", "mobile"]);
   const { readToken, itemId, typeId } = useLocalSearchParams<{ readToken: string; itemId?: string; typeId?: string }>();
-  const { state, reload } = useGuestList(readToken);
+  const { state, reload } = useGuestListFor(readToken, { checkMember: false });
 
   if (state.status !== "ready") {
     return (
-      <Screen testID="guest-reserve.screen">
-        <BackLink />
+      <Screen width="form" testID="guest-reserve.screen">
+        <BackLink fallback={`/guest/${readToken}`} />
         {state.status === "loading" ? <Text>{t("mobile:loading")}</Text> : null}
         {state.status === "failed" ? (
           <>
@@ -90,6 +91,13 @@ function ReserveForm({
   const [mode, setMode] = useState<"single" | "group">("single");
   const [amount, setAmount] = useState("");
   const amountCents = mode === "group" ? parseAmount(amount) : null;
+  const selection = useSplitSelection();
+  // Side by side (029): touching another idea in the pane asks before losing what was typed here.
+  const dirty = Boolean(fromName || note || amount || chosen) || mode !== "single";
+  const { setDirty } = selection;
+  useEffect(() => {
+    setDirty(dirty);
+  }, [dirty, setDirty]);
 
   // No useCallback: the React Compiler already memoizes this component.
   const reserve = useServerAction(async () => {
@@ -107,20 +115,24 @@ function ReserveForm({
       if (error instanceof ApiError && error.status === 409) reload();
       throw error;
     }
+    // Side by side, the list in the pane shows the reservation at once (on a phone it reloads on return).
+    if (selection.split) reload();
     // A group gift opens on its own screen, where others' participations and its link are.
     if (groupGiftToken) {
-      router.replace(`/gift/${groupGiftToken}` as Href);
+      router.replace(`/guest/${readToken}/gift/${groupGiftToken}` as Href);
       return;
     }
+    // Side by side, the list stays in the pane: the right goes back to its empty state.
+    if (selection.split) router.replace(`/guest/${readToken}` as Href);
     // Back to the list view already open (it reloads on return), without stacking it a second time.
-    if (router.canGoBack()) router.back();
+    else if (router.canGoBack()) router.back();
     else router.replace(`/guest/${readToken}` as Href);
   });
 
   const unavailable = Boolean(itemId) && !picked;
   return (
-    <Screen testID="guest-reserve.screen">
-      <BackLink />
+    <Screen width="form" testID="guest-reserve.screen">
+      <BackLink fallback={`/guest/${readToken}`} />
       <Text size="title" accessibilityRole="header">
         {t("reserve.title")}
       </Text>

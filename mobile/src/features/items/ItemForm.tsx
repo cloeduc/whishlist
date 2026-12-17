@@ -53,6 +53,7 @@ export function ItemForm({
   busy,
   submitLabel,
   onSubmit,
+  onDirtyChange,
   autoFill = false,
 }: {
   list: ViewList;
@@ -64,6 +65,8 @@ export function ItemForm({
   onSubmit: (draft: Draft) => void;
   /** Link received from a share: fill from the link as soon as possible (once). */
   autoFill?: boolean;
+  /** Told when the input starts or stops differing from `initial` (side by side on a tablet, 029). */
+  onDirtyChange?: (dirty: boolean) => void;
 }) {
   const { t } = useTranslation(["list", "common", "mobile"]);
   const online = useOnline();
@@ -76,6 +79,12 @@ export function ItemForm({
   const [newTypeOpen, setNewTypeOpen] = useState(false);
   /** The category just created, shown even if the list has not been reloaded yet. */
   const [created, setCreated] = useState<{ id: string; label: string } | null>(null);
+  // The form starts from `initial` once; later renders may pass an equal copy.
+  const [start] = useState(() => JSON.stringify(initial));
+  const dirty = JSON.stringify(draft) !== start;
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+  }, [dirty, onDirtyChange]);
 
   function set<K extends keyof Draft>(key: K, value: Draft[K]) {
     setDraft((current) => ({ ...current, [key]: value }));

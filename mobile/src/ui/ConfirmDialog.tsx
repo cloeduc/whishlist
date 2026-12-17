@@ -1,10 +1,12 @@
 import type { ReactNode } from "react";
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } from "react-native";
 
+import { ALL_ORIENTATIONS } from "@/layout/orientation";
 import { tokens } from "@/theme/tokens";
 
 import { Button } from "./Button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./Card";
+import { ReadingColumn } from "./ReadingColumn";
 
 /** Modal dialog centered on a dimmed background; with fields, it stays visible above the keyboard. */
 export function ModalCard({
@@ -23,11 +25,11 @@ export function ModalCard({
   children: ReactNode;
 }) {
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onDismiss}>
+    <Modal visible={visible} transparent animationType="fade" supportedOrientations={ALL_ORIENTATIONS} onRequestClose={onDismiss}>
       {/* With fields (reservation), the keyboard must not cover the card: it moves up (iOS) and scrolls. */}
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
         <ScrollView
-          style={{ backgroundColor: "rgba(0,0,0,0.35)" }}
+          style={{ backgroundColor: tokens.scrim }}
           contentContainerStyle={{ flexGrow: 1, justifyContent: "center", padding: tokens.space[4] }}
           keyboardShouldPersistTaps="handled"
         >
@@ -37,15 +39,18 @@ export function ModalCard({
             onPress={onDismiss}
             style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
           />
-          <View accessibilityViewIsModal>
-            <Card>
-              <CardHeader>
-                <CardTitle>{title}</CardTitle>
-                {description ? <CardDescription>{description}</CardDescription> : null}
-              </CardHeader>
-              <CardContent>{children}</CardContent>
-            </Card>
-          </View>
+          {/* On a tablet the card keeps a form width instead of spanning the screen (029). */}
+          <ReadingColumn width="form">
+            <View accessibilityViewIsModal>
+              <Card>
+                <CardHeader>
+                  <CardTitle>{title}</CardTitle>
+                  {description ? <CardDescription>{description}</CardDescription> : null}
+                </CardHeader>
+                <CardContent>{children}</CardContent>
+              </Card>
+            </View>
+          </ReadingColumn>
         </ScrollView>
       </KeyboardAvoidingView>
     </Modal>

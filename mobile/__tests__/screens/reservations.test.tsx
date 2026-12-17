@@ -12,12 +12,16 @@ import { getSnapshot, putSnapshot } from "@/offline/snapshot";
 import { fakeFetch, json } from "../helpers/fetch";
 import { freshDb } from "../helpers/memory-db";
 import { setOnline } from "../helpers/network";
+import { cellWidths, setWindow } from "../helpers/window";
 
 jest.mock("expo-router", () => ({
   router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => true },
   useFocusEffect: jest.fn(),
 }));
 jest.mock("react-native-safe-area-context", () => require("react-native-safe-area-context/jest/mock").default);
+
+jest.mock("@/layout/useLayout", () => require("../helpers/window").layoutMock);
+
 
 const reservation: Schemas["MemberReservation"] = {
   id: "r",
@@ -163,4 +167,28 @@ test("group gift (028): one card with each participant, never an amount; a membe
   await fireEvent.press(screen.getByTestId("reservations.cancel-group-gift-g"));
   await fireEvent.press(screen.getByTestId("reservations.cancel-group-gift-confirm"));
   await waitFor(() => expect(cancelled).toBe(true));
+});
+
+test("on a tablet the reservations are a grid (029)", async () => {
+  setWindow({ width: 834, height: 1194 });
+  try {
+    const body = { ...surpriseList, surpriseMode: false, items: [], reservations: [reservation, { ...reservation, id: "r2", itemId: "other", itemName: "Idée other" }] };
+    await renderTab(body);
+    expect(await screen.findByTestId("reservations.grid")).toBeOnTheScreen();
+    expect(cellWidths("reservations.grid")).toEqual(["50%", "50%"]);
+  } finally {
+    setWindow({ width: 390, height: 844 });
+  }
+});
+
+test("on a tablet, surprise mode hides the reservations exactly as on a phone (020, 029)", async () => {
+  setWindow({ width: 1194, height: 834 });
+  try {
+    await renderTab(surpriseList, { "GET /lists/w/reservations": () => json(200, { reservations: [reservation] }) });
+    expect(await screen.findByTestId("reservations.hidden")).toBeOnTheScreen();
+    expect(screen.queryByTestId("reservations.grid")).toBeNull();
+    expect(screen.queryByText(/Morgan/)).toBeNull();
+  } finally {
+    setWindow({ width: 390, height: 844 });
+  }
 });

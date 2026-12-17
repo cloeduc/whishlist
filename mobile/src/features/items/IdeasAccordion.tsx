@@ -10,6 +10,7 @@ import type { ViewItem, ViewList } from "@/offline/optimistic";
 import { tokens } from "@/theme/tokens";
 import { AccordionChevron, AccordionContent, AccordionTrigger, useAccordion } from "@/ui/Accordion";
 import { Alert } from "@/ui/Alert";
+import { Grid } from "@/ui/Grid";
 import { Shadow } from "@/ui/Shadow";
 import { Text } from "@/ui/Text";
 
@@ -36,7 +37,7 @@ function Arrow({ up, label, disabled, onPress }: { up: boolean; label: string; d
  * bold name, idea count, chevron; when open (with the `@/ui/Accordion` animation), it shows its ideas.
  * Reordering requires the server (list setting, FR-029b).
  */
-export function IdeasAccordion({ list }: { list: ViewList }) {
+export function IdeasAccordion({ list, contentWidth }: { list: ViewList; contentWidth?: number }) {
   const { t } = useTranslation("list");
   const online = useOnline();
   const [error, setError] = useState<string | null>(null);
@@ -72,6 +73,7 @@ export function IdeasAccordion({ list }: { list: ViewList }) {
             canMoveUp={canReorder && index > 0}
             canMoveDown={canReorder && index < categories.length - 1}
             onMove={(delta) => void move(index, delta)}
+            contentWidth={contentWidth}
           />
         );
       })}
@@ -87,6 +89,7 @@ function CategorySection({
   canMoveUp,
   canMoveDown,
   onMove,
+  contentWidth,
 }: {
   list: ViewList;
   category: ViewList["categories"][number];
@@ -94,6 +97,8 @@ function CategorySection({
   canMoveUp: boolean;
   canMoveDown: boolean;
   onMove: (delta: number) => void;
+  /** Width of the side-by-side pane (029): its grid keeps one column. */
+  contentWidth?: number;
 }) {
   const { t } = useTranslation("list");
   const { expanded, shown, toggle, progress } = useAccordion();
@@ -142,7 +147,11 @@ function CategorySection({
             </Text>
           </View>
         ) : (
-          items.map((item) => <ItemCard key={item.id} list={list} item={item} />)
+          <Grid gap={tokens.space[3]} contentWidth={contentWidth} testID={`list.grid-${category.id}`}>
+            {items.map((item) => (
+              <ItemCard key={item.id} list={list} item={item} />
+            ))}
+          </Grid>
         )}
       </AccordionContent>
     </Shadow>

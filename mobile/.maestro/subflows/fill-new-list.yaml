@@ -1,9 +1,16 @@
-# From « Mes listes »: opens « Créer une liste » and fills the first category (« Livres ») and « Pour qui ? »
+# From « Mes listes », or the sidebar on a tablet (029): opens « Créer une liste » and fills the first category (« Livres ») and « Pour qui ? »
 # (« Alex »), bottom to top so the keyboard never hides the next field. The title is left to the caller.
 appId: app.ohyoushouldnt.mobile
 ---
+- runFlow:
+    when:
+      visible:
+        id: sidebar.open
+    commands:
+      - tapOn:
+          id: sidebar.open
 - tapOn:
-    id: lists.new
+    id: lists.new|sidebar.new-list
 - tapOn:
     id: new-list.person
 - inputText: Alex

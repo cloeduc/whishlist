@@ -69,3 +69,11 @@ jest.mock("expo-in-app-updates", () => {
     __emit: (name: string, event: unknown) => listeners.get(name)?.forEach((listener) => listener(event)),
   };
 });
+
+// Screens are tested on a phone-sized window unless a test sets another size (029: from 600 wide the app
+// takes its tablet layout, and jest-expo's default window is 750 wide).
+{
+  const { Dimensions } = require("react-native");
+  const phone = { width: 390, height: 844, scale: 3, fontScale: 1 };
+  Dimensions.set({ window: phone, screen: phone });
+}
