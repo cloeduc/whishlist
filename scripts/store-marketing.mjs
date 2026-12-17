@@ -1,7 +1,8 @@
 // Marketing store screenshots: each raw Maestro screenshot inside a phone, on the brand's blue gradient,
 // with a headline whose accent word is in serif italic. Rendered from HTML by Playwright, at the exact
-// App Store size (6.9", 1320×2868), without transparency.
-//   node scripts/store-marketing.mjs [--platform ios|android] [--in tmp/store-screenshots] [--out tmp/store-marketing] [--only 01] [--langs fr,en]
+// App Store size (6.9", 1320×2868), without transparency. --form tablet: the landscape screenshots in a tablet,
+// at the iPad 13" size (2752×2064), from `tablet` in store-marketing.json.
+//   node scripts/store-marketing.mjs [--platform ios|android] [--form phone|tablet] [--in tmp/store-screenshots] [--out tmp/store-marketing] [--only 01] [--langs fr,en]
 // Same size on Google Play (1320×2868: ratio under 2.3, sides under 3840 px).
 import { readFile, mkdir } from "node:fs/promises";
 import path from "node:path";
@@ -16,14 +17,18 @@ const langs = (args.langs ?? "fr,en").split(",");
 // ios: <in>/ios/<locale>/<shot>.png → <out>/ios/<locale>/<id>.png (deliver);
 // android: <in>/android/<locale>/images/phoneScreenshots/… → same layout under <out> (supply).
 const platform = args.platform ?? "ios";
+const tablet = args.form === "tablet";
 const folderOf = (root, locale) =>
-  platform === "ios" ? path.join(root, "ios", locale) : path.join(root, "android", locale, "images", "phoneScreenshots");
+  platform === "ios" ? path.join(root, "ios", locale) : path.join(root, "android", locale, "images", tablet ? "tenInchScreenshots" : "phoneScreenshots");
+/** On iOS the iPad files sit beside the iPhone ones, prefixed (mobile/scripts/e2e/store-form.cjs). */
+const prefix = tablet && platform === "ios" ? "ipad-" : "";
 const STORE = { fr: "fr-FR", en: "en-US" };
-const { screens } = JSON.parse(await readFile(path.resolve("scripts/store-marketing.json"), "utf8"));
+const definitions = JSON.parse(await readFile(path.resolve("scripts/store-marketing.json"), "utf8"));
+const screens = tablet ? definitions.tablet : definitions.screens;
 const icon = (await readFile(path.resolve("mobile/assets/images/icon.png"))).toString("base64");
 
-const WIDTH = 1320;
-const HEIGHT = 2868;
+const WIDTH = tablet ? 2752 : 1320;
+const HEIGHT = tablet ? 2064 : 2868;
 
 const escape = (text) => text.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 /** `*word*` → the accent in serif italic; a line break stays one. */
@@ -81,6 +86,14 @@ const css = `
   .card .bar { height: 34px; border: 4px solid #000; border-radius: 18px; background: #e8f0ff; overflow: hidden; }
   .card .bar span { display: block; height: 100%; background: #ffd700; border-right: 4px solid #000; }
   .punch { position: absolute; top: 40px; left: 50%; width: 64px; height: 64px; transform: translateX(-50%); border-radius: 50%; background: #000; }
+  /* Tablet: the copy centred over the whole device, whose height follows the screenshot's. */
+  .copy.wide { top: 120px; text-align: center; }
+  .copy.wide .kicker { justify-content: center; }
+  .copy.wide h1 { margin-top: 36px; }
+  .copy.wide .subhead { margin: 30px auto 0; max-width: 2000px; }
+  .device.tablet { left: 50%; top: 700px; width: 1720px; height: auto; transform: translateX(-50%); border-radius: 84px; padding: 36px; }
+  .device.tablet .screen { height: auto; border-radius: 50px; }
+  .device.tablet .screen img { height: auto; }
   .island { position: absolute; top: 34px; left: 50%; width: 294px; height: 85px; transform: translateX(-50%); border-radius: 50px; background: #000; }
 `;
 
@@ -109,17 +122,18 @@ function render(screen, lang, shot) {
     style = `left:${screen.tilt < 0 ? 70 : 330}px; transform: rotate(${screen.tilt}deg);`;
   }
   if (screen.layout === "callouts") device += " callouts";
+  if (tablet) device += " tablet";
   return `<!doctype html><html><head><meta charset="utf-8">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&family=Inter:wght@500;700&family=Plus+Jakarta+Sans:wght@800&display=block" rel="stylesheet">
 <style>${css}</style></head><body>
 <div class="glow yellow"></div><div class="glow red"></div><div class="glow light"></div>
-<div class="copy">
+<div class="copy${tablet ? " wide" : ""}">
   <div class="kicker"><img src="data:image/png;base64,${icon}" alt="">${escape(text.kicker)}</div>
   <h1>${headline(text.headline)}</h1>
   <p class="subhead">${escape(text.subhead)}</p>
 </div>
-<div class="${device}" style="${style}"><div class="screen"><img src="data:image/png;base64,${shot}" alt=""><div class="${platform === "ios" ? "island" : "punch"}"></div></div></div>
+<div class="${device}" style="${style}"><div class="screen"><img src="data:image/png;base64,${shot}" alt="">${tablet ? "" : `<div class="${platform === "ios" ? "island" : "punch"}"></div>`}</div></div>
 ${(text.cards ?? []).map(card).join("\n")}
 </body></html>`;
 }
@@ -131,7 +145,7 @@ for (const lang of langs) {
   const folder = folderOf(output, STORE[lang]);
   await mkdir(folder, { recursive: true });
   for (const screen of screens.filter((s) => !args.only || s.id === args.only)) {
-    const source = path.join(folderOf(input, STORE[lang]), `${screen.shot}.png`);
+    const source = path.join(folderOf(input, STORE[lang]), `${prefix}${screen.shot}.png`);
     const shot = await readFile(source).then((bytes) => bytes.toString("base64")).catch(() => null);
     if (!shot) {
       console.warn(`Missing ${source}: screen ${screen.id} skipped`);
@@ -149,7 +163,7 @@ for (const lang of langs) {
         h1.style.setProperty("--size", `${size}px`);
       }
     });
-    const file = path.join(folder, `${screen.id}.png`);
+    const file = path.join(folder, `${prefix}${screen.id}.png`);
     // Opaque PNG: the App Store refuses transparency.
     await page.screenshot({ path: file, omitBackground: false });
     console.log(file);

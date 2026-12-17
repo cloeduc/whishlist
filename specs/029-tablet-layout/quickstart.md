@@ -99,3 +99,7 @@ DEMO_PASSWORD=… npm --prefix mobile run e2e            # avec seul un téléph
 ```
 
 **Attendu** : `tmp/store-screenshots/ios/{fr-FR,en-US}/ipad-*.png` en 2064 × 2752 et `android/{fr-FR,en-US}/images/tenInchScreenshots/*.png`, avec la barre latérale (barre et liste, liste et idée côte à côte, « Mes réservations », liste invitée, cadeau commun) ; les parcours `029-us1..3`, `029-us5` et `029-us6` (tablette) passent sur l'iPad ; la suite téléphone, avec `029-us6-my-reservations`, passe (SC-005).
+
+## Sortie
+
+L'app 1.3.0 demande l'API 1.12.0 (« Mes réservations », `GET /me/reservations`) : déployer le site avant d'envoyer l'app à l'examen des stores. À vérifier sur `https://ohyoushouldnt.app/api/v1/capabilities`.

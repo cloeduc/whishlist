@@ -170,7 +170,7 @@ Le script règle la langue (`--langs fr,en`), la barre d'état (9:41, batterie p
 
 ### Sur tablette (029)
 
-`--form tablet` joue `screenshots/store-tablet.yaml` : les mêmes écrans en portrait, plus la liste et une idée côte à côte en paysage (`07-side-by-side`). Les données de démo et la langue se règlent comme pour le téléphone.
+`--form tablet` joue `screenshots/store-tablet.yaml` : en paysage, la barre latérale et une liste, une idée à côté de sa liste, « Mes réservations », la liste vue par un invité et le cadeau commun ; en portrait, la liste (barre repliée) et une nouvelle idée. Une capture dont le nom finit par `-landscape` est redressée par le script sur iOS (le simulateur garde les pixels en portrait). Les données de démo et la langue se règlent comme pour le téléphone.
 
 ```bash
 DEMO_PASSWORD=… node mobile/scripts/store-screenshots.mjs --platform ios --form tablet       # iPad Pro 13-inch (M4) démarré

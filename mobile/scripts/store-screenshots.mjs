@@ -9,13 +9,13 @@
 // against it and installed, DEMO_PASSWORD in the environment.
 //   node scripts/store-screenshots.mjs --platform ios [--form phone|tablet] [--device <udid>] [--langs fr,en] [--out ../tmp/store-screenshots]
 import { execFileSync, spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
 const require = createRequire(import.meta.url);
-const { FORMS, flowFile, outputFolder, outputName, ownsFile, pngFileSize, sizeProblem } = require("./e2e/store-form.cjs");
+const { FORMS, flowFile, isLandscape, outputFolder, outputName, ownsFile, pngFileSize, sizeProblem, withoutOrientation } = require("./e2e/store-form.cjs");
 const { listDevices } = require("./e2e/checks.cjs");
 
 const mobile = resolve(import.meta.dirname, "..");
@@ -164,9 +164,11 @@ for (const lang of langs) {
     const name = String(file).split("/").pop();
     if (!/^\d\d-.*\.png$/.test(name)) continue;
     const source = join(maestroOut, String(file));
+    const size = pngFileSize(source);
+    if (platform === "ios" && isLandscape(name) && size.width < size.height) run("sips", ["-r", "270", source]);
     const problem = sizeProblem({ platform, form, size: pngFileSize(source) });
     if (problem) fail(`${name}: ${problem} (logs: ${maestroOut})`);
-    copyFileSync(source, join(folder, outputName({ platform, form, name })));
+    writeFileSync(join(folder, outputName({ platform, form, name })), withoutOrientation(readFileSync(source)));
   }
   rmSync(maestroOut, { recursive: true, force: true });
   console.log(`${locale.store}: ${readdirSync(folder).filter((file) => ownsFile({ platform, form, file })).join(", ")}`);

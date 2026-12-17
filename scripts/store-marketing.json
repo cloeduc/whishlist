@@ -219,5 +219,82 @@
         "subhead": "Categories, price, wish level and who it's for: all clear."
       }
     }
+  ],
+  "tablet": [
+    {
+      "id": "01",
+      "layout": "hero",
+      "shot": "01-sidebar-landscape",
+      "fr": {
+        "kicker": "Oh, mais fallait pas !",
+        "headline": "Toutes vos listes,\n*sous la main.*",
+        "subhead": "Vos listes et celles de vos proches, toujours à gauche de l'écran."
+      },
+      "en": {
+        "kicker": "Oh, You Shouldn't!",
+        "headline": "All your lists,\n*at hand.*",
+        "subhead": "Your lists and your loved ones' lists, always on the left of the screen."
+      }
+    },
+    {
+      "id": "02",
+      "layout": "hero",
+      "shot": "02-side-by-side-landscape",
+      "fr": {
+        "kicker": "Organiser",
+        "headline": "La liste et l'idée,\n*côte à côte.*",
+        "subhead": "Modifiez une idée sans quitter votre liste des yeux."
+      },
+      "en": {
+        "kicker": "Organize",
+        "headline": "The list and the idea,\n*side by side.*",
+        "subhead": "Edit an idea while keeping your list in sight."
+      }
+    },
+    {
+      "id": "03",
+      "layout": "hero",
+      "shot": "04-shared-list-landscape",
+      "fr": {
+        "kicker": "Partager la liste",
+        "headline": "Vos proches\n*réservent* en secret.",
+        "subhead": "Un lien suffit, sans compte. Fini les cadeaux en double."
+      },
+      "en": {
+        "kicker": "Share the list",
+        "headline": "Your loved ones\n*reserve* in secret.",
+        "subhead": "Just a link, no account needed. No more duplicate gifts."
+      }
+    },
+    {
+      "id": "04",
+      "layout": "hero",
+      "shot": "05-group-gift-landscape",
+      "fr": {
+        "kicker": "Cadeau commun",
+        "headline": "Un cadeau,\n*plusieurs amis.*",
+        "subhead": "Chacun annonce sa part, tout le monde voit ce qu'il reste."
+      },
+      "en": {
+        "kicker": "Group gift",
+        "headline": "One gift,\n*many friends.*",
+        "subhead": "Everyone says how much they put in, everyone sees what's left."
+      }
+    },
+    {
+      "id": "05",
+      "layout": "hero",
+      "shot": "03-reservations-landscape",
+      "fr": {
+        "kicker": "Mes réservations",
+        "headline": "Les cadeaux\n*que vous offrez.*",
+        "subhead": "Tout ce que vous avez réservé avec votre compte, réuni au même endroit."
+      },
+      "en": {
+        "kicker": "My reservations",
+        "headline": "The gifts\n*you are giving.*",
+        "subhead": "Everything you reserved with your account, in one place."
+      }
+    }
   ]
 }

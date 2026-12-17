@@ -244,8 +244,8 @@ Chaque phase de user story se termine par une tâche **« Commit de la story »*
 
 **Goal**: les captures tablette montrent l'interface finale (research R19).
 
-- [ ] T103 [US4] `mobile/.maestro/screenshots/store-tablet.yaml` : en paysage, barre et liste ; liste et idée côte à côte ; « Mes réservations » ; liste vue en invité ; cadeau commun ; en portrait, la liste (barre repliée) et une nouvelle idée
-- [ ] T104 [US4] Mettre à jour la section captures de `mobile/.maestro/README.md` (écrans des captures tablette) et `mobile/.maestro/exclusions.md` si la ligne US4 nomme les écrans
+- [X] T103 [US4] `mobile/.maestro/screenshots/store-tablet.yaml` : en paysage, barre et liste ; liste et idée côte à côte ; « Mes réservations » ; liste vue en invité ; cadeau commun ; en portrait, la liste (barre repliée) et une nouvelle idée
+- [X] T104 [US4] Mettre à jour la section captures de `mobile/.maestro/README.md` (écrans des captures tablette) et `mobile/.maestro/exclusions.md` si la ligne US4 nomme les écrans
 - [ ] T105 [US4] Refaire les captures (quickstart.md US4) dans `tmp/store-screenshots/`, en fr et en en, sur iPad 13" et « Pixel Tablet », et les relire à l'œil ; elles remplacent celles de T062
 - [ ] T106 [US4] Commit : vérifications vertes, puis `chore: retake the tablet store screenshots with the sidebar (US4)`, sans demander
 
@@ -258,7 +258,7 @@ Chaque phase de user story se termine par une tâche **« Commit de la story »*
 - [ ] T066 Mettre à jour le ticket WISH-32 dans Plane (par l'agent `regis`) : état et lien vers la branche, sans changer sa priorité
 - [ ] T067 Repasser tout quickstart.md (US1 à US6) sur iPad, « Pixel Tablet » et iPhone ; jouer la suite e2e complète sur l'iPhone et les parcours `tablet` sur l'iPad
 - [ ] T107 [P] Repasser le contrôle de T064 avec la barre : seuls `mobile/src/layout/useLayout.ts`, `orientation.ts` et `mobile/src/ui/SidebarShell.tsx` (par `useLayout`) lisent la taille ; aucune largeur en dur dans `mobile/src/features/sidebar/` ni dans les écrans
-- [ ] T108 Noter dans `README.md` ou la note de sortie que l'app 029 demande l'API 1.12.0 (site déployé avant l'envoi de l'app aux stores)
+- [X] T108 Noter dans `README.md` ou la note de sortie que l'app 029 demande l'API 1.12.0 (site déployé avant l'envoi de l'app aux stores) *(Noté dans le quickstart, « Sortie ».)*
 - [ ] T068 Commit Polish (s'il y a des changements) : vérifications vertes, puis `chore: tablet layout polish`, sans demander
 
 ---

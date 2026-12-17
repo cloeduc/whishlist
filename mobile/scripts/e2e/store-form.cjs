@@ -37,6 +37,14 @@ function ownsFile({ platform, form, file }) {
   return form === "tablet" ? file.startsWith("ipad-") : !file.startsWith("ipad-");
 }
 
+/**
+ * Whether a screenshot is taken in landscape, told by its name. The iPad simulator's captures keep the
+ * portrait pixels whatever the orientation: these ones are turned upright before going to the store.
+ */
+function isLandscape(name) {
+  return /-landscape\.png$/.test(name);
+}
+
 /** Width and height of a PNG, read from its IHDR chunk. */
 function pngSize(buffer) {
   const signature = "89504e470d0a1a0a";
@@ -56,8 +64,23 @@ function sizeProblem({ platform, form, size }) {
   return `${size.width} × ${size.height} instead of ${width} × ${height} (iPad Pro 13-inch (M4) simulator)`;
 }
 
+/**
+ * The same PNG without its metadata chunks (eXIf, iTXt): the simulator writes the orientation there, and a
+ * screenshot whose pixels are already upright would be turned a second time by browsers and stores.
+ */
+function withoutOrientation(buffer) {
+  pngSize(buffer);
+  const kept = [buffer.subarray(0, 8)];
+  for (let at = 8; at < buffer.length; ) {
+    const end = at + 12 + buffer.readUInt32BE(at);
+    if (!["eXIf", "iTXt"].includes(buffer.toString("ascii", at + 4, at + 8))) kept.push(buffer.subarray(at, end));
+    at = end;
+  }
+  return Buffer.concat(kept);
+}
+
 function pngFileSize(path) {
   return pngSize(readFileSync(path));
 }
 
-module.exports = { FORMS, IPAD_13_SIZE, flowFile, outputFolder, outputName, ownsFile, pngSize, pngFileSize, sizeProblem };
+module.exports = { FORMS, IPAD_13_SIZE, flowFile, isLandscape, outputFolder, outputName, ownsFile, pngSize, pngFileSize, sizeProblem, withoutOrientation };

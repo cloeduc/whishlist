@@ -1,6 +1,6 @@
 import { join } from "node:path";
 
-import { flowFile, outputFolder, outputName, ownsFile, pngSize, sizeProblem } from "../../scripts/e2e/store-form.cjs";
+import { flowFile, isLandscape, outputFolder, outputName, ownsFile, pngSize, sizeProblem, withoutOrientation } from "../../scripts/e2e/store-form.cjs";
 
 function png(width: number, height: number): Buffer {
   const buffer = Buffer.alloc(24);
@@ -32,6 +32,24 @@ test("iPad screenshots are prefixed beside the iPhone ones; Android keeps the na
   expect(outputName({ platform: "ios", form: "tablet", name: "01-lists.png" })).toBe("ipad-01-lists.png");
   expect(outputName({ platform: "ios", form: "phone", name: "01-lists.png" })).toBe("01-lists.png");
   expect(outputName({ platform: "android", form: "tablet", name: "01-lists.png" })).toBe("01-lists.png");
+});
+
+test("a landscape screenshot is told by its name", () => {
+  expect(isLandscape("01-sidebar-landscape.png")).toBe(true);
+  expect(isLandscape("06-list-portrait.png")).toBe(false);
+});
+
+test("the orientation written in the metadata is dropped, the image kept", () => {
+  const chunk = (type: string, data: Buffer) => {
+    const head = Buffer.alloc(8);
+    head.writeUInt32BE(data.length, 0);
+    head.write(type, 4, "ascii");
+    return Buffer.concat([head, data, Buffer.alloc(4)]);
+  };
+  const start = [png(10, 20).subarray(0, 8), chunk("IHDR", Buffer.concat([png(10, 20).subarray(16, 24), Buffer.alloc(5)]))];
+  const end = [chunk("IDAT", Buffer.from("pixels")), chunk("IEND", Buffer.alloc(0))];
+  const exif = chunk("eXIf", Buffer.from("orientation"));
+  expect(withoutOrientation(Buffer.concat([...start, exif, ...end]))).toEqual(Buffer.concat([...start, ...end]));
 });
 
 test("a run only replaces its own form factor's files", () => {
