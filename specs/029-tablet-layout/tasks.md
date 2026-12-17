@@ -169,7 +169,7 @@ Chaque phase de user story se termine par une tâche **« Commit de la story »*
 - [X] T059 [US4] Écrire `mobile/.maestro/screenshots/store-tablet.yaml` sur le modèle de `store.yaml` : mêmes écrans en portrait (accueil, liste, liste vue en invité, cadeau commun, nouvelle idée), puis `setOrientation: LANDSCAPE_LEFT` et la liste côte à côte avec une idée ouverte
 - [X] T060 [US4] `mobile/scripts/store-screenshots.mjs` : option `--form phone|tablet` (défaut `phone`, sortie inchangée) ; en `tablet`, jouer `store-tablet.yaml` ; iOS : fichiers `ipad-NN-name.png` dans `<out>/ios/<locale>/` (simulateur « iPad Pro 13-inch (M4) », 2064 × 2752 ; contrôler la taille et échouer sinon) ; Android : `<out>/android/<locale>/images/tenInchScreenshots/NN-name.png` ; mettre à jour le commentaire d'en-tête (usage)
 - [X] T061 [US4] Documenter dans `mobile/.maestro/README.md` (section captures) la commande `--form tablet`, les simulateurs attendus et les tailles acceptées par les stores
-- [ ] T062 [US4] Produire les captures (quickstart.md US4) dans `tmp/store-screenshots/` (non versionné) en fr et en en, sur iPad 13" et « Pixel Tablet », et les relire à l'œil (fidélité au design, research R11)
+- [X] T062 [US4] Produire les captures (quickstart.md US4) dans `tmp/store-screenshots/` (non versionné) en fr et en en, sur iPad 13" et « Pixel Tablet », et les relire à l'œil (fidélité au design, research R11)
 - [X] T063 [US4] Commit de la story : vérifications vertes, puis `chore: store screenshots for iPad and Android tablets (US4)`, sans demander
 
 ---
@@ -246,8 +246,8 @@ Chaque phase de user story se termine par une tâche **« Commit de la story »*
 
 - [X] T103 [US4] `mobile/.maestro/screenshots/store-tablet.yaml` : en paysage, barre et liste ; liste et idée côte à côte ; « Mes réservations » ; liste vue en invité ; cadeau commun ; en portrait, la liste (barre repliée) et une nouvelle idée
 - [X] T104 [US4] Mettre à jour la section captures de `mobile/.maestro/README.md` (écrans des captures tablette) et `mobile/.maestro/exclusions.md` si la ligne US4 nomme les écrans
-- [ ] T105 [US4] Refaire les captures (quickstart.md US4) dans `tmp/store-screenshots/`, en fr et en en, sur iPad 13" et « Pixel Tablet », et les relire à l'œil ; elles remplacent celles de T062
-- [ ] T106 [US4] Commit : vérifications vertes, puis `chore: retake the tablet store screenshots with the sidebar (US4)`, sans demander
+- [X] T105 [US4] Refaire les captures (quickstart.md US4) dans `tmp/store-screenshots/`, en fr et en en, sur iPad 13" et « Pixel Tablet », et les relire à l'œil ; elles remplacent celles de T062
+- [X] T106 [US4] Commit : vérifications vertes, puis `chore: retake the tablet store screenshots with the sidebar (US4)`, sans demander
 
 ---
 
