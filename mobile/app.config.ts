@@ -64,7 +64,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   name: appName(commonFr.shortBrand),
   slug: "ohyoushouldnt",
   scheme: "ohyoushouldnt",
-  version: "1.2.1",
+  version: "1.3.0",
   // Phones stay portrait (Info.plist below on iOS, locked at launch on Android: src/layout/orientation.ts);
   // tablets turn freely (029).
   orientation: "default",
