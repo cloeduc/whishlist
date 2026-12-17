@@ -60,3 +60,12 @@ export function layoutFor({ width, height, fontScale = 1 }: WindowSize): Layout 
     readingWidth: (reading) => (tablet ? READING_WIDTHS[reading] : undefined),
   };
 }
+
+/**
+ * Layout of the area left to the screens. `mainWidth` is set when the sidebar is docked: no idea is open then
+ * (FR-018b), so there is nothing to show side by side, however wide the area is (13" iPad, SC-008).
+ */
+export function mainAreaLayout(window: WindowSize, mainWidth?: number): Layout {
+  if (mainWidth === undefined) return layoutFor(window);
+  return { ...layoutFor({ ...window, width: mainWidth }), split: false };
+}

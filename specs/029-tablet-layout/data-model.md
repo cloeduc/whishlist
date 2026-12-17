@@ -49,7 +49,7 @@ Transitions :
 
 `detailOpen` : la route est `lists/[listId]/items/*`, `guest/[readToken]/reserve` ou `guest/[readToken]/gift/[token]`.
 
-`mainWidth` = largeur de la fenêtre − 320 en `docked`, la largeur de la fenêtre sinon. `useLayout()` calcule `kind`, `split`, `columns` et `readingWidth` sur `mainWidth` (contexte `MainWidth` posé par `SidebarShell`), `kind` restant celui de la fenêtre.
+`mainWidth` = largeur de la fenêtre − 320 en `docked`, la largeur de la fenêtre sinon. `useLayout()` calcule `kind`, `split`, `columns` et `readingWidth` sur `mainWidth` (contexte `MainWidth` posé par `SidebarShell`), `kind` restant celui de la fenêtre. Barre posée (`docked`), `split` est toujours faux, même si `mainWidth` ≥ 960 (iPad 13", Pixel Tablet) : aucune idée n'est ouverte, le panneau serait vide (corrigé le 2026-12-17).
 
 Propriétés à tester (jest) : téléphone → `none` ; tablette portrait → `collapsed` ; paysage 1194 sans idée → `docked` et `mainWidth` 874 → `split` faux et 2 colonnes ; même paysage avec une idée → `collapsed`, `split` vrai ; non connecté sur `guest/*` → `none` ; `(auth)/*`, `links/*`, `legal/*`, `change-password` → `none`.
 

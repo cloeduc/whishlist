@@ -1,7 +1,7 @@
 import { createContext, useContext, useMemo } from "react";
 import { useWindowDimensions } from "react-native";
 
-import { layoutFor, type Layout } from "./layout";
+import { layoutFor, mainAreaLayout, type Layout } from "./layout";
 
 /** Width of the main area when the sidebar takes part of the window (029, US5); `undefined`: the window. */
 export const MainWidth = createContext<number | undefined>(undefined);
@@ -19,5 +19,5 @@ export function useWindowLayout(): Layout {
 export function useLayout(): Layout {
   const { width, height, fontScale } = useWindowDimensions();
   const main = useContext(MainWidth);
-  return useMemo(() => layoutFor({ width: main ?? width, height, fontScale }), [main, width, height, fontScale]);
+  return useMemo(() => mainAreaLayout({ width, height, fontScale }, main), [main, width, height, fontScale]);
 }

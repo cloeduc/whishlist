@@ -1,4 +1,4 @@
-import { layoutFor } from "@/layout/layout";
+import { layoutFor, mainAreaLayout } from "@/layout/layout";
 import { detailOpen, entryRoute, homeTarget, mainWidth, sidebarMode, sidebarRoot, sidebarSelection, SIDEBAR_WIDTH } from "@/layout/sidebar";
 
 const PHONE = { width: 390, height: 844 };
@@ -56,6 +56,16 @@ describe("mainWidth", () => {
     const large = mainWidth({ width: 1376, height: 1032 }, "docked");
     expect(large).toBe(1056);
     expect(layoutFor({ width: large, height: 1032 }).columns).toBe(3);
+  });
+
+  test.each([
+    ["iPad 13\"", { width: 1376, height: 1032 }, 3],
+    ["Pixel Tablet", { width: 1280, height: 800 }, 2],
+  ])("docked on a large tablet (%s), the list keeps the whole area: no empty pane (SC-008)", (_name, window, columns) => {
+    const main = mainWidth(window, "docked");
+    expect(layoutFor({ ...window, width: main }).split).toBe(true);
+    expect(mainAreaLayout(window, main)).toMatchObject({ split: false, columns });
+    expect(mainAreaLayout(window).split).toBe(true);
   });
 
   test("folded or absent, the whole window", () => {
